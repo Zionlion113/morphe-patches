@@ -8,11 +8,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val CHAT_SKIN_CLASS =
-    "Lcom/linecorp/line/chat/ui/resources/message/message/list/skin/ChatHistorySkinImageView;"
-
-private const val CHAT_RECYCLER_VIEW_CLASS =
-    "Lcom/linecorp/line/chat/ui/resources/message/message/list/ChatHistoryMessageRecyclerView;"
+private const val CHAT_SKIN_SUFFIX = "/ChatHistorySkinImageView;"
+private const val CHAT_RECYCLER_VIEW_SUFFIX = "/ChatHistoryMessageRecyclerView;"
 
 internal object EdgeToEdgeWindowFingerprint : Fingerprint(
     returnType = "V",
@@ -47,7 +44,12 @@ internal object ChatHistorySkinAreaFingerprint : Fingerprint(
     returnType = "Landroid/util/Size;",
     parameters = emptyList(),
     custom = { method, classDef ->
-        classDef.type == CHAT_SKIN_CLASS && method.name == "getContentSkinImageArea"
+        classDef.type.endsWith(CHAT_SKIN_SUFFIX) && (
+            method.name == "getContentSkinImageArea" ||
+                classDef.methods.count {
+                    it.returnType == "Landroid/util/Size;" && it.parameterTypes.isEmpty()
+                } == 1
+            )
     },
 )
 
@@ -55,7 +57,7 @@ internal object ChatHistorySkinLayoutFingerprint : Fingerprint(
     returnType = "V",
     parameters = emptyList(),
     custom = { method, classDef ->
-        classDef.type == CHAT_SKIN_CLASS &&
+        classDef.type.endsWith(CHAT_SKIN_SUFFIX) &&
             method.implementation?.instructions?.any { instruction ->
                 instruction.opcode == Opcode.IPUT &&
                     ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.name == "topMargin"
@@ -67,7 +69,7 @@ internal object ChatHistorySkinOnDrawFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Landroid/graphics/Canvas;"),
     custom = { method, classDef ->
-        classDef.type == CHAT_SKIN_CLASS && method.name == "onDraw"
+        classDef.type.endsWith(CHAT_SKIN_SUFFIX) && method.name == "onDraw"
     },
 )
 
@@ -75,7 +77,7 @@ internal object ChatHistoryRecyclerScrollOffsetFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("I", "I"),
     custom = { method, classDef ->
-        classDef.type == CHAT_RECYCLER_VIEW_CLASS &&
+        classDef.type.endsWith(CHAT_RECYCLER_VIEW_SUFFIX) &&
             method.implementation?.instructions?.any { instruction ->
                 instruction.opcode == Opcode.INVOKE_VIRTUAL &&
                     ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass ==
