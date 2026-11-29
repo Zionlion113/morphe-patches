@@ -32,6 +32,7 @@ public final class LineSettings {
 
     static final String KEEP_CHATS_UNREAD = "keep_chats_unread";
     static final String KEEP_UNSENT_MESSAGES = "keep_unsent_messages";
+    static final String SHOW_READERS = "show_readers";
     static final String EXTERNAL_BROWSER = "external_browser";
     static final String DISABLE_VOOM = "disable_voom";
     static final String HIDE_TODAY_TAB = "hide_today_tab";
@@ -82,6 +83,9 @@ public final class LineSettings {
     static final String SCROLL_REFRESH_RATE = "scroll_refresh_rate";
     static final String SMOOTH_KEYBOARD = "smooth_keyboard";
     static final String SKIP_CUSTOM_SPLASH = "skip_custom_splash";
+    static final String DISABLE_PREMIUM = "disable_premium";
+    static final String UNLOCK_APP_ICONS = "unlock_app_icons";
+    static final String BLOCK_ANALYTICS = "block_analytics";
 
     /** The resource name of the row title. The settings patch adds it to strings.xml. */
     private static final String TITLE_RESOURCE = "andrew_patch_settings";
@@ -100,6 +104,10 @@ public final class LineSettings {
 
     public static boolean keepUnsentMessages() {
         return isOn(KEEP_UNSENT_MESSAGES);
+    }
+
+    public static boolean showReaders() {
+        return isOn(SHOW_READERS);
     }
 
     public static boolean externalBrowser() {
@@ -347,6 +355,23 @@ public final class LineSettings {
         return isOn(SKIP_CUSTOM_SPLASH);
     }
 
+    public static boolean disablePremium() {
+        return isOn(DISABLE_PREMIUM);
+    }
+
+    public static boolean unlockAppIcons() {
+        return isOn(UNLOCK_APP_ICONS);
+    }
+
+    /** The App icon gate: true while the switch is on, and the value LINE computed while it is off. */
+    public static boolean unlockAppIcons(boolean available) {
+        return available || unlockAppIcons();
+    }
+
+    public static boolean blockAnalytics() {
+        return isOn(BLOCK_ANALYTICS);
+    }
+
     // The patches that clear a "shown" boolean in place call these: they give false while the
     // switch is on, and the value LINE computed while it is off.
 
@@ -364,6 +389,10 @@ public final class LineSettings {
 
     public static boolean hideChatTips(boolean shown) {
         return shown && !hideChatTips();
+    }
+
+    public static boolean disablePremium(boolean shown) {
+        return shown && !disablePremium();
     }
 
     /** The LINE AI entry point list: empty while the switch is on. */
@@ -426,6 +455,10 @@ public final class LineSettings {
     }
 
     static boolean keepUnsentMessagesIncluded() {
+        return false;
+    }
+
+    static boolean showReadersIncluded() {
         return false;
     }
 
@@ -534,6 +567,18 @@ public final class LineSettings {
     }
 
     static boolean skipCustomSplashIncluded() {
+        return false;
+    }
+
+    static boolean disablePremiumIncluded() {
+        return false;
+    }
+
+    static boolean unlockAppIconsIncluded() {
+        return false;
+    }
+
+    static boolean blockAnalyticsIncluded() {
         return false;
     }
 

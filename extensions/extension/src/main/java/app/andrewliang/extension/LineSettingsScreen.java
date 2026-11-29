@@ -169,10 +169,11 @@ final class LineSettingsScreen {
     private static void addSwitches(Activity activity, LinearLayout content) {
         boolean chats = LineSettings.keepChatsUnreadIncluded() || LineSettings.keepUnsentMessagesIncluded()
                 || LineSettings.smoothKeyboardIncluded() || LineSettings.chatHapticsIncluded()
-                || LineSettings.scrollRefreshRateIncluded();
+                || LineSettings.scrollRefreshRateIncluded() || LineSettings.showReadersIncluded();
         boolean general = LineSettings.externalBrowserIncluded() || LineSettings.disableVoomIncluded()
                 || LineSettings.customFontIncluded() || LineSettings.blurSystemBarsIncluded()
-                || LineSettings.predictiveBackIncluded() || LineSettings.skipCustomSplashIncluded();
+                || LineSettings.predictiveBackIncluded() || LineSettings.skipCustomSplashIncluded()
+                || LineSettings.blockAnalyticsIncluded();
         boolean tabs = LineSettings.hideTodayTabIncluded() || LineSettings.hideShoppingTabIncluded()
                 || LineSettings.hideVoomTabIncluded() || LineSettings.hideWalletTabIncluded();
         boolean buttons = LineSettings.hideAiFriendsIncluded() || LineSettings.hideCommunityButtonIncluded()
@@ -182,9 +183,10 @@ final class LineSettingsScreen {
                 || LineSettings.hideLineAiImageEditIncluded() || LineSettings.hideAgentIIncluded();
         boolean calls = LineSettings.autoRecordCallsIncluded() || LineSettings.silentCallRecordingIncluded()
                 || LineSettings.saveCallRecordingsToDeviceIncluded() || LineSettings.removeCallRecordingLimitIncluded();
+        boolean premium = LineSettings.disablePremiumIncluded() || LineSettings.unlockAppIconsIncluded();
 
-        if (!chats && !general && !tabs && !buttons && !calls) {
-            content.addView(note(activity, t("No patches in this build have a switch.", "這個版本沒有可切換的修補程式。")));
+        if (!chats && !general && !tabs && !buttons && !calls && !premium) {
+            content.addView(note(activity, "No patches in this build have a switch."));
             return;
         }
 
@@ -214,6 +216,10 @@ final class LineSettingsScreen {
                 content.addView(toggle(activity, LineSettings.SCROLL_REFRESH_RATE,
                         t("High refresh rate while scrolling", "捲動時使用高更新率"),
                         t("Uses the highest screen refresh rate only while messages scroll. Never in Battery Saver.", "只在捲動訊息時使用最高的螢幕更新率。省電模式下不會啟用。"), null));
+            }
+            if (LineSettings.showReadersIncluded()) {
+                content.addView(toggle(activity, LineSettings.SHOW_READERS, "Show who read messages",
+                        "Adds \"Read by\" to the long-press menu of a message in groups.", null));
             }
         }
 
@@ -270,9 +276,8 @@ final class LineSettingsScreen {
                         t("\"AI Edit\" in chats and the AI button in photo viewers.", "聊天室中的「AI 編輯」，以及看圖畫面的 AI 按鈕。"), showRestart));
             }
             if (LineSettings.hideAgentIIncluded()) {
-                content.addView(toggle(activity, LineSettings.HIDE_AGENT_I,
-                        t("Hide Agent i", "隱藏 Agent i"),
-                        t("In the Home tab, the search bar, chats, the + menu, the Wallet tab and Settings.", "在主頁分頁、搜尋列、聊天室、+ 選單、錢包分頁和設定。"),
+                content.addView(toggle(activity, LineSettings.HIDE_AGENT_I, "Hide Agent i",
+                        "In Home, search, chats, the + menu, Wallet and Settings.",
                         showRestart));
             }
             content.addView(note(activity, t("Some button changes show only after LINE restarts.", "部分按鈕的變更要在 LINE 重新啟動後才會生效。")));
@@ -383,6 +388,17 @@ final class LineSettingsScreen {
                         t("Skip custom splash", "略過自訂啟動畫面"),
                         t("Skips LINE's extra splash screen after Android's launch screen.", "略過 Android 啟動畫面之後 LINE 的額外啟動畫面。"), null));
             }
+            if (LineSettings.blockAnalyticsIncluded()) {
+                // LINE installs its analytics logger only when its process starts.
+                View close = row(activity, "Close LINE", "Open LINE again to apply your analytics change.", true);
+                close.setVisibility(View.GONE);
+                close.setOnClickListener(v -> CustomFontPicker.exit(activity));
+                content.addView(toggle(activity, LineSettings.BLOCK_ANALYTICS, "Block analytics",
+                        "Stops LINE from sending usage events, such as the screens you open and the buttons "
+                                + "you tap.",
+                        () -> close.setVisibility(View.VISIBLE)));
+                content.addView(close);
+            }
         }
 
         if (calls) {
@@ -393,20 +409,17 @@ final class LineSettingsScreen {
                         t("Starts recording a 1-to-1 call as soon as it connects.", "一對一通話接通後立即開始錄音。"), null));
             }
             if (LineSettings.silentCallRecordingIncluded()) {
-                content.addView(toggle(activity, LineSettings.SILENT_CALL_RECORDING,
-                        t("Record without notifying", "錄音時不通知對方"),
-                        t("The other person is not told that you record, and hears no recording announcement.", "不會告知對方你正在錄音，對方也不會聽到錄音提示。"), null));
+                content.addView(toggle(activity, LineSettings.SILENT_CALL_RECORDING, "Record without notifying",
+                        "The other person sees no banner and hears no announcement.", null));
             }
             if (LineSettings.saveCallRecordingsToDeviceIncluded()) {
-                content.addView(toggle(activity, LineSettings.SAVE_CALL_RECORDINGS_TO_DEVICE,
-                        t("Save recordings to device", "將錄音儲存到裝置"),
-                        t("On: saves each recording to Movies/LINE on your phone. Off: shares it to Keep Memo, which refuses files over 1 GB. Each recording also stays in the chat's Call recordings list.", "開啟：每段錄音都存到手機的 Movies/LINE。關閉：分享到 Keep 筆記，但超過 1 GB 的檔案會被拒絕。每段錄音也都會留在聊天室的通話錄音清單中。"),
+                content.addView(toggle(activity, LineSettings.SAVE_CALL_RECORDINGS_TO_DEVICE, "Save recordings to device",
+                        "Saves recordings to Movies/LINE instead of Keep Memo, which refuses files over 1 GB.",
                         null));
             }
             if (LineSettings.removeCallRecordingLimitIncluded()) {
-                content.addView(toggle(activity, LineSettings.REMOVE_CALL_RECORDING_LIMIT,
-                        t("Remove recording time limit", "移除錄音時間限制"),
-                        t("Records a call until it ends. Without this, LINE stops voice recordings after 60 minutes and video recordings after 20 or 50 minutes.", "錄到通話結束為止。未開啟時，LINE 會在語音通話 60 分鐘、視訊通話 20 或 50 分鐘後停止錄音。"),
+                content.addView(toggle(activity, LineSettings.REMOVE_CALL_RECORDING_LIMIT, "Remove recording time limit",
+                        "Records until the call ends. LINE normally stops after 20 to 60 minutes.",
                         null));
             }
         }
@@ -431,6 +444,25 @@ final class LineSettingsScreen {
                 content.addView(toggle(activity, LineSettings.HIDE_WALLET_TAB, t("Hide Wallet tab", "隱藏錢包分頁"), null, showRestart));
             }
             content.addView(note(activity, t("Tab changes show after LINE restarts.", "分頁的變更要在 LINE 重新啟動後才會生效。")));
+            content.addView(restart);
+        }
+
+        if (premium) {
+            content.addView(section(activity, "Premium"));
+            View restart = row(activity, "Restart LINE", "Applies your Premium change.", true);
+            restart.setVisibility(View.GONE);
+            restart.setOnClickListener(v -> restart(activity));
+            Runnable showRestart = () -> restart.setVisibility(View.VISIBLE);
+            if (LineSettings.disablePremiumIncluded()) {
+                content.addView(toggle(activity, LineSettings.DISABLE_PREMIUM, "Disable LINE Premium",
+                        "Hides LINE Premium upsells, badges and pages.", showRestart));
+            }
+            if (LineSettings.unlockAppIconsIncluded()) {
+                content.addView(toggle(activity, LineSettings.UNLOCK_APP_ICONS, "Unlock app icons",
+                        "Lets you use every app icon, including Premium and old collaboration icons.",
+                        showRestart));
+            }
+            content.addView(note(activity, "Premium changes show after LINE restarts."));
             content.addView(restart);
         }
     }
@@ -620,7 +652,7 @@ final class LineSettingsScreen {
         // takes the color of the header title, as on LINE's own pages.
         ColorStateList titleColors = look.headerTitle != null ? look.headerTitle : look.title;
         if (titleColors != null) back.setImageTintList(titleColors);
-        back.setContentDescription(t("Back", "返回"));
+        back.setContentDescription(LineStrings.get(activity, "Back"));
         back.setPadding(dp(activity, 4), 0, 0, 0);
         PixelNativeEnhancements.enhanceInteractive(back);
         back.setOnClickListener(v -> dialog.dismiss());
@@ -684,7 +716,7 @@ final class LineSettingsScreen {
         int horizontal = dimen(activity, "line_user_settings_item_container_padding_horizontal");
         section.setPaddingRelative(horizontal, dimen(activity, "line_user_settings_item_header_small_padding_top"),
                 horizontal, dimen(activity, "line_user_settings_item_header_padding_bottom"));
-        section.setText(title);
+        section.setText(LineStrings.get(activity, title));
         if (LineSettings.materialYouTheme()) {
             section.setTextColor(MaterialYou.accentColor(activity));
         } else {
@@ -706,7 +738,7 @@ final class LineSettingsScreen {
 
     private static void text(Activity activity, View row, String view, String text) {
         TextView textView = row.findViewById(id(activity, view, "id"));
-        textView.setText(text);
+        textView.setText(LineStrings.get(activity, text));
         textView.setVisibility(View.VISIBLE);
         look.paint(textView, view.equals("setting_title") ? look.title : look.secondary());
     }
@@ -872,10 +904,10 @@ final class LineSettingsScreen {
         scroll.addView(text);
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle(t("License", "授權條款"))
+                .setTitle(LineStrings.get(activity, "License"))
                 .setView(scroll)
-                .setNegativeButton(t("Full license", "完整授權條款"), (d, w) -> open(activity, LICENSE_URL))
-                .setPositiveButton(t("Close", "關閉"), null)
+                .setNegativeButton(LineStrings.get(activity, "Full license"), (d, w) -> open(activity, LICENSE_URL))
+                .setPositiveButton(LineStrings.get(activity, "Close"), null)
                 .create();
         PixelNativeEnhancements.applyDialogBlur(dialog);
         dialog.show();

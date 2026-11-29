@@ -17,7 +17,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val EXTENSION = "Lapp/andrewliang/extension/Haptics;"
 private const val UNSEND_DIALOG = "Lcom/linecorp/line/chat/ui/impl/message/contextmenu/UnsendMessageLdsDialog;"
-private const val UNSEND_ARGUMENTS = "Lcom/linecorp/line/chat/ui/impl/message/contextmenu/UnsendMessageLdsDialog\$a;"
+private const val UNSEND_ARGUMENTS_PREFIX = "Lcom/linecorp/line/chat/ui/impl/message/contextmenu/UnsendMessageLdsDialog\$"
 
 @Suppress("unused")
 val chatHapticsPatch = bytecodePatch(
@@ -56,7 +56,7 @@ val chatHapticsPatch = bytecodePatch(
                         val listener = built[call.registerD] ?: return@forEachIndexed
                         val constructor = classDefBy(listener).methods.firstOrNull { it.name == "<init>" }
                             ?: return@forEachIndexed
-                        if (constructor.parameterTypes.firstOrNull()?.toString() == UNSEND_ARGUMENTS) {
+                        if (constructor.parameterTypes.firstOrNull()?.toString()?.startsWith(UNSEND_ARGUMENTS_PREFIX) == true) {
                             onViewCreated.replaceInstruction(
                                 index,
                                 "invoke-static { v${call.registerC}, v${call.registerD} }, " +

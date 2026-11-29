@@ -32,7 +32,6 @@ internal object ComposeTopBarFingerprint : Fingerprint(
     returnType = "V",
     filters = listOf(
         methodCall(definingClass = "Lcom/linecorp/line/compose/theme/i;", name = "b"),
-        methodCall(definingClass = "Lu1/n;", name = "b"),
         methodCall(definingClass = "Lcom/linecorp/line/compose/theme/i;", name = "e"),
         methodCall(definingClass = "Landroidx/compose/ui/draw/a;", name = "a"),
         methodCall(definingClass = "Lcom/linecorp/line/compose/theme/a;", name = "c"),
