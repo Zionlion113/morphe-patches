@@ -182,9 +182,7 @@ final class LineSettingsScreen {
                 || LineSettings.hideAttachToolsIncluded() || LineSettings.hideChatTipsIncluded()
                 || LineSettings.hideLineAiImageEditIncluded() || LineSettings.hideAgentIIncluded();
         boolean calls = LineSettings.autoRecordCallsIncluded() || LineSettings.silentCallRecordingIncluded()
-                || LineSettings.saveCallRecordingsToDeviceIncluded()
-                || LineSettings.removeCallRecordingLimitIncluded()
-                || LineSettings.fixBluetoothAudioIncluded();
+                || LineSettings.saveCallRecordingsToDeviceIncluded() || LineSettings.removeCallRecordingLimitIncluded();
         boolean premium = LineSettings.disablePremiumIncluded() || LineSettings.unlockAppIconsIncluded();
 
         if (!chats && !general && !tabs && !buttons && !calls && !premium) {
@@ -405,13 +403,6 @@ final class LineSettingsScreen {
 
         if (calls) {
             content.addView(section(activity, t("Calls", "通話")));
-            if (LineSettings.fixBluetoothAudioIncluded()) {
-                content.addView(toggle(activity, LineSettings.FIX_BLUETOOTH_AUDIO,
-                        "Fix Bluetooth call audio",
-                        "Routes calls to Bluetooth and LE Audio headsets, detects headsets connected mid-call, "
-                                + "and clears call mode after hangup.",
-                        null));
-            }
             if (LineSettings.autoRecordCallsIncluded()) {
                 content.addView(toggle(activity, LineSettings.AUTO_RECORD_CALLS,
                         t("Auto-record calls", "自動錄製通話"),
