@@ -104,10 +104,17 @@ val blurSystemBarsPatch = bytecodePatch(
             throw PatchException("ContentScale.Crop not found")
         }
 
-        val colorIndex = instructions.indexOfFirst { instruction ->
+        val colorIndex = (0 until drawIndex).indexOfFirst { i ->
+            val instruction = instructions[i]
             instruction.opcode == Opcode.INVOKE_STATIC &&
-                instruction.methodRef()?.let { it.definingClass == "Lu1/n;" && it.name == "b" } == true
+                instruction.methodRef()?.let { ref ->
+                    ref.returnType == modifierType &&
+                        ref.parameterTypes.size >= 2 &&
+                        ref.parameterTypes[0].toString() == modifierType &&
+                        ref.parameterTypes[1].toString() == "J"
+                } == true
         }
+        if (colorIndex < 0) throw PatchException("Compose background color call not found")
         val colorCall = instructions[colorIndex] as FiveRegisterInstruction
 
         val thenIndex = (drawIndex + 1 until instructions.size).first { i ->
@@ -133,9 +140,10 @@ val blurSystemBarsPatch = bytecodePatch(
             throw PatchException("Unexpected instruction before the bar padding")
         }
         val freeRegister = insets.registerE
-        val emptyCompanion = "${modifierType.removeSuffix(";")}\$a;"
+        val emptyCompanionPrefix = "${modifierType.removeSuffix(";")}\$"
         val empty = instructions.first { inst ->
-            inst.opcode == Opcode.SGET_OBJECT && inst.fieldRef()?.definingClass == emptyCompanion
+            inst.opcode == Opcode.SGET_OBJECT &&
+                inst.fieldRef()?.definingClass?.startsWith(emptyCompanionPrefix) == true
         }.fieldRef()!!
 
         topBar.addInstructions(
