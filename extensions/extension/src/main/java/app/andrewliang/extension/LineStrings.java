@@ -222,6 +222,16 @@ final class LineStrings {
         put("Calls", "通話", "通話",
                 "โทร",
                 "Panggilan");
+        put("Fix Bluetooth call audio",
+                "通話の Bluetooth 音声を修正",
+                "修復通話藍牙音訊",
+                "แก้ไขเสียงบลูทูธระหว่างโทร",
+                "Perbaiki audio panggilan Bluetooth");
+        put("Routes calls to Bluetooth and LE Audio headsets, detects headsets connected mid-call, and clears call mode after hangup.",
+                "通話時に Bluetooth や LE Audio ヘッドセットへ音声を切り替え、通話中の接続も検出し、終了後に通話モードを解除します。",
+                "撥接時自動切換至藍牙與 LE Audio 耳機、支援通話中途戴上耳機自動連線，並在掛斷後完整釋放通話模式。",
+                "สลับเสียงโทรไปยังหูฟังบลูทูธและ LE Audio ตรวจจับหูฟังที่เชื่อมต่อระหว่างสาย และคืนค่าโหมดเสียงปกติหลังวางสาย",
+                "Mengarahkan panggilan ke headset Bluetooth dan LE Audio, mendeteksi headset yang tersambung saat panggilan berlangsung, dan melepas mode panggilan setelah selesai.");
         put("Auto-record calls", "通話を自動で録音・録画", "自動錄製通話",
                 "บันทึกการโทรอัตโนมัติ",
                 "Rekam panggilan otomatis");
