@@ -19,6 +19,15 @@ private val predictiveBackManifestPatch = resourcePatch {
             val activities = document.getElementsByTagName("activity")
             for (i in 0 until activities.length) {
                 val activity = activities.item(i) as? Element ?: continue
+                val name = activity.getAttribute("android:name")
+                if (name.contains("voip", ignoreCase = true) ||
+                    name.contains("FreeCall") ||
+                    name.contains("GroupCall") ||
+                    name.contains("OaCall") ||
+                    name.contains("CallActivity")
+                ) {
+                    continue
+                }
                 if (!activity.hasAttribute(FLAG)) {
                     activity.setAttribute(FLAG, "true")
                     val meta = document.createElement("meta-data").apply {

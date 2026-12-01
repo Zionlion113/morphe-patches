@@ -39,7 +39,7 @@ public final class PredictiveBack {
     }
 
     public static void setUp(final Activity activity) {
-        if (activity == null || Build.VERSION.SDK_INT < 33) {
+        if (activity == null || Build.VERSION.SDK_INT < 33 || BlurBars.isVoipActivity(activity)) {
             return;
         }
         if (isMarked(activity)) {

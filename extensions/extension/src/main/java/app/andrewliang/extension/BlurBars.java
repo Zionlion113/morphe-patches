@@ -145,15 +145,37 @@ public final class BlurBars {
         });
     }
 
+    static boolean isVoipClassName(String name) {
+        return name != null && (name.startsWith("com.linecorp.voip")
+                || name.startsWith("com.linecorp.andromeda")
+                || name.startsWith("jp.naver.line.android.activity.call")
+                || name.contains(".voip.")
+                || name.contains(".voip2.")
+                || name.contains("VoIP")
+                || name.contains("Voip")
+                || name.contains("FreeCall")
+                || name.contains("GroupCall")
+                || name.contains("OaCall")
+                || name.contains("CallActivity"));
+    }
+
+    static boolean isVoipActivity(Activity activity) {
+        return activity != null && isVoipClassName(activity.getClass().getName());
+    }
+
+    static boolean isVoipContext(Context context) {
+        return isVoipActivity(activityOf(context));
+    }
+
     public static void setStatusBarColor(Window window, int i) {
-        if (enabled()) {
+        if (enabled() && (window == null || !isVoipContext(window.getContext()))) {
             i = 0;
         }
         window.setStatusBarColor(i);
     }
 
     public static void setNavigationBarColor(Window window, int i) {
-        if (enabled() || LineSettings.navBarPill()) {
+        if ((enabled() || LineSettings.navBarPill()) && (window == null || !isVoipContext(window.getContext()))) {
             i = 0;
         }
         window.setNavigationBarColor(i);
@@ -610,6 +632,9 @@ public final class BlurBars {
 
     public static void watch(Activity activity) {
         try {
+            if (isVoipActivity(activity)) {
+                return;
+            }
             if (activity != null && activity.getWindow() != null) {
                 View peek = activity.getWindow().peekDecorView();
                 MaterialYou.registerActivity(peek != null ? peek : activity.getWindow().getDecorView(), activity);
