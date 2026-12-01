@@ -54,6 +54,7 @@ public final class LineSettings {
     static final String SILENT_CALL_RECORDING = "silent_call_recording";
     static final String SAVE_CALL_RECORDINGS_TO_DEVICE = "save_call_recordings_to_device";
     static final String REMOVE_CALL_RECORDING_LIMIT = "remove_call_recording_limit";
+    static final String FIX_LE_AUDIO_CALLS = "fix_le_audio_calls";
     static final String BLUR_SYSTEM_BARS = "blur_system_bars";
     static final String BLUR_TOP_DARK_TINT = "blur_top_dark_tint";
     static final String BLUR_BOTTOM_DARK_TINT = "blur_bottom_dark_tint";
@@ -372,6 +373,10 @@ public final class LineSettings {
         return isOn(BLOCK_ANALYTICS);
     }
 
+    public static boolean fixLeAudioCalls() {
+        return isOn(FIX_LE_AUDIO_CALLS);
+    }
+
     // The patches that clear a "shown" boolean in place call these: they give false while the
     // switch is on, and the value LINE computed while it is off.
 
@@ -543,6 +548,10 @@ public final class LineSettings {
     }
 
     static boolean removeCallRecordingLimitIncluded() {
+        return false;
+    }
+
+    static boolean fixLeAudioCallsIncluded() {
         return false;
     }
 
