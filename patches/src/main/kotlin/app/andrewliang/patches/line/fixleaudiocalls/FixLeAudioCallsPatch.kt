@@ -19,6 +19,9 @@ private const val EXTENSION = "Lapp/andrewliang/extension/LeAudioBridge;"
 private const val EXTENSION_PREFIX = "Lapp/andrewliang/extension/"
 private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
 private const val AUDIO_DEVICE_INFO = "Landroid/media/AudioDeviceInfo;"
+private const val AUDIO_DEVICE_ARRAY = "[Landroid/media/AudioDeviceInfo;"
+private const val LIST = "Ljava/util/List;"
+private const val BLUETOOTH_ADAPTER = "Landroid/bluetooth/BluetoothAdapter;"
 private const val COMM_LISTENER = "Landroid/media/AudioManager\$OnCommunicationDeviceChangedListener;"
 private const val EXECUTOR = "Ljava/util/concurrent/Executor;"
 private const val CONTEXT = "Landroid/content/Context;"
@@ -75,8 +78,28 @@ private fun Instruction.leAudioBridgeTarget(): String? {
     val ref = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return null
     val params = ref.parameterTypes.joinToString("")
 
+    if (ref.definingClass == AUDIO_DEVICE_INFO) {
+        if (ref.name == "getType" && params.isEmpty() && ref.returnType == "I") {
+            return "$EXTENSION->getDeviceType($AUDIO_DEVICE_INFO)I"
+        }
+        return null
+    }
+
+    if (ref.definingClass == BLUETOOTH_ADAPTER) {
+        if (ref.name == "getProfileConnectionState" && params == "I" && ref.returnType == "I") {
+            return "$EXTENSION->getProfileConnectionState(${BLUETOOTH_ADAPTER}I)I"
+        }
+        return null
+    }
+
     if (ref.definingClass == AUDIO_MANAGER) {
         return when {
+            ref.name == "getDevices" && params == "I" && ref.returnType == AUDIO_DEVICE_ARRAY ->
+                "$EXTENSION->getDevices(${AUDIO_MANAGER}I)$AUDIO_DEVICE_ARRAY"
+
+            ref.name == "getAvailableCommunicationDevices" && params.isEmpty() && ref.returnType == LIST ->
+                "$EXTENSION->getAvailableCommunicationDevices($AUDIO_MANAGER)$LIST"
+
             ref.name == "startBluetoothSco" && params.isEmpty() && ref.returnType == "V" ->
                 "$EXTENSION->startBluetoothSco($AUDIO_MANAGER)V"
 

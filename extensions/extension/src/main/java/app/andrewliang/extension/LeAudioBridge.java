@@ -1,5 +1,7 @@
 package app.andrewliang.extension;
 
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothProfile;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -11,6 +13,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -19,20 +22,24 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
 
 /**
- * Bridges LINE's legacy Classic Bluetooth (HFP SCO) call routing onto Bluetooth LE Audio headsets.
+ * Bridges LINE's legacy Classic Bluetooth (HFP SCO) detection and call routing onto Bluetooth LE
+ * Audio headsets.
  *
- * <p>On Android 12 and later with dual-mode earbuds that connect over LE Audio
- * ({@code TYPE_BLE_HEADSET}), Android routes voice calls through {@code TYPE_BLE_HEADSET} while the
- * Classic HFP transport ({@code TYPE_BLUETOOTH_SCO}) stays inactive. LINE only targets
- * {@code TYPE_BLUETOOTH_SCO} / {@code startBluetoothSco()}, which sets {@code FORCE_BT_SCO}, tears
- * down the active LE Audio stream, and drops back to the phone speaker or disconnects when Classic
- * SCO fails.
+ * <p>LINE's VoIP UI and Andromeda audio engine check {@code AudioDeviceInfo.TYPE_BLUETOOTH_SCO} and
+ * {@code BluetoothProfile.HEADSET} while ignoring {@code AudioDeviceInfo.TYPE_BLE_HEADSET} (26) and
+ * {@code BluetoothProfile.LE_AUDIO}. As a result:
+ * <ul>
+ *   <li>When Android connects earbuds purely over LE Audio, LINE hides the Bluetooth icon on the
+ *       in-call audio button and shows the speaker icon instead.</li>
+ *   <li>When dual-mode earbuds expose both {@code TYPE_BLUETOOTH_SCO} and {@code TYPE_BLE_HEADSET},
+ *       LINE picks the inactive SCO endpoint or calls {@code startBluetoothSco()}, tearing down the
+ *       active LE Audio stream.</li>
+ * </ul>
  *
- * <p>While an LE Audio headset is connected, this bridge routes LINE's Bluetooth selection onto
- * {@code TYPE_BLE_HEADSET}, suppresses legacy {@code startBluetoothSco()} / {@code FORCE_BT_SCO},
- * and reports the expected connected state back to LINE's SCO receiver and communication-device
- * listener. When no LE Audio headset is connected, every call passes straight through to
- * {@link AudioManager} unchanged.
+ * <p>While an LE Audio headset is connected, this bridge exposes {@code TYPE_BLE_HEADSET} as
+ * Bluetooth to LINE, deduplicates any idle {@code TYPE_BLUETOOTH_SCO} entry alongside it, suppresses
+ * legacy {@code startBluetoothSco()} / {@code FORCE_BT_SCO}, and routes Bluetooth selection directly
+ * to the active {@code TYPE_BLE_HEADSET} device.
  */
 public final class LeAudioBridge {
 
@@ -62,6 +69,68 @@ public final class LeAudioBridge {
             this.receiverRef = new WeakReference<>(receiver);
             this.handler = handler != null ? handler : MAIN_HANDLER;
         }
+    }
+
+    public static int getDeviceType(AudioDeviceInfo info) {
+        if (info == null) return 0;
+        int realType = info.getType();
+        if (Build.VERSION.SDK_INT >= 31 && isLeAudioType(realType) && LineSettings.fixLeAudioCalls()) {
+            return TYPE_BLUETOOTH_SCO;
+        }
+        return realType;
+    }
+
+    public static AudioDeviceInfo[] getDevices(AudioManager am, int flags) {
+        if (am == null) return new AudioDeviceInfo[0];
+        AudioDeviceInfo[] raw = am.getDevices(flags);
+        if (raw == null || raw.length == 0 || Build.VERSION.SDK_INT < 31 || !LineSettings.fixLeAudioCalls()) {
+            return raw;
+        }
+        boolean hasLeSink = false;
+        boolean hasLeSource = false;
+        boolean hasSco = false;
+        for (AudioDeviceInfo info : raw) {
+            if (info == null) continue;
+            int type = info.getType();
+            if (isLeAudioType(type)) {
+                if (info.isSink()) hasLeSink = true;
+                if (info.isSource()) hasLeSource = true;
+            } else if (type == TYPE_BLUETOOTH_SCO) {
+                hasSco = true;
+            }
+        }
+        if (!hasSco || (!hasLeSink && !hasLeSource)) {
+            return raw;
+        }
+        ArrayList<AudioDeviceInfo> filtered = new ArrayList<>(raw.length);
+        for (AudioDeviceInfo info : raw) {
+            if (info == null) continue;
+            if (info.getType() == TYPE_BLUETOOTH_SCO) {
+                if ((info.isSink() && hasLeSink) || (info.isSource() && hasLeSource)) {
+                    continue;
+                }
+            }
+            filtered.add(info);
+        }
+        return filtered.toArray(new AudioDeviceInfo[0]);
+    }
+
+    public static List<AudioDeviceInfo> getAvailableCommunicationDevices(AudioManager am) {
+        if (am == null || Build.VERSION.SDK_INT < 31) {
+            return new ArrayList<>();
+        }
+        return Api31.getAvailableCommDevicesFiltered(am);
+    }
+
+    public static int getProfileConnectionState(BluetoothAdapter adapter, int profile) {
+        if (adapter == null) return BluetoothProfile.STATE_DISCONNECTED;
+        if (Build.VERSION.SDK_INT >= 31
+                && profile == BluetoothProfile.HEADSET
+                && LineSettings.fixLeAudioCalls()
+                && hasSystemLeAudioHeadset()) {
+            return BluetoothProfile.STATE_CONNECTED;
+        }
+        return adapter.getProfileConnectionState(profile);
     }
 
     public static Intent registerReceiver(Context context, BroadcastReceiver receiver, IntentFilter filter) {
@@ -151,7 +220,7 @@ public final class LeAudioBridge {
         }
 
         leBridgeActive = true;
-        mappedScoDevice = Api31.findScoDevice(am);
+        mappedScoDevice = null;
         try {
             if (am.isSpeakerphoneOn()) {
                 am.setSpeakerphoneOn(false);
@@ -200,9 +269,6 @@ public final class LeAudioBridge {
             if (hasLeAudioHeadset(am)) {
                 // Suppress FORCE_BT_SCO so Android keeps routing voice audio to TYPE_BLE_HEADSET.
                 leBridgeActive = true;
-                if (mappedScoDevice == null) {
-                    mappedScoDevice = Api31.findScoDevice(am);
-                }
                 Api31.selectLeAudioDevice(am);
                 return;
             }
@@ -216,8 +282,11 @@ public final class LeAudioBridge {
 
     public static boolean isBluetoothScoOn(AudioManager am) {
         if (am == null) return false;
-        if (LineSettings.fixLeAudioCalls() && Build.VERSION.SDK_INT >= 31 && leBridgeActive) {
-            if (hasLeAudioHeadset(am)) {
+        if (LineSettings.fixLeAudioCalls() && Build.VERSION.SDK_INT >= 31) {
+            if (leBridgeActive && hasLeAudioHeadset(am)) {
+                return true;
+            }
+            if (Api31.isLeAudioCommActive(am)) {
                 return true;
             }
             leBridgeActive = false;
@@ -253,6 +322,12 @@ public final class LeAudioBridge {
         } else if (isLeAudioType(type)) {
             leBridgeActive = true;
             mappedScoDevice = null;
+            try {
+                if (am.isSpeakerphoneOn()) {
+                    am.setSpeakerphoneOn(false);
+                }
+            } catch (Throwable ignored) {
+            }
             return Api31.selectDeviceIfNeeded(am, device);
         } else {
             leBridgeActive = false;
@@ -301,11 +376,9 @@ public final class LeAudioBridge {
         if (am == null) return;
         if (LineSettings.fixLeAudioCalls() && Build.VERSION.SDK_INT >= 31) {
             if (on) {
-                if (leBridgeActive) {
-                    leBridgeActive = false;
-                    mappedScoDevice = null;
-                    Api31.clearIfLeAudioActive(am);
-                }
+                leBridgeActive = false;
+                mappedScoDevice = null;
+                Api31.clearIfLeAudioActive(am);
             } else if (leBridgeActive && !am.isSpeakerphoneOn()) {
                 return;
             }
@@ -315,18 +388,41 @@ public final class LeAudioBridge {
 
     public static void setMode(AudioManager am, int mode) {
         if (am == null) return;
-        if (mode == AudioManager.MODE_NORMAL && leBridgeActive) {
-            leBridgeActive = false;
-            mappedScoDevice = null;
-            if (Build.VERSION.SDK_INT >= 31) {
-                Api31.clearIfLeAudioActive(am);
+        if (mode == AudioManager.MODE_NORMAL) {
+            if (leBridgeActive) {
+                leBridgeActive = false;
+                mappedScoDevice = null;
+                if (Build.VERSION.SDK_INT >= 31) {
+                    Api31.clearIfLeAudioActive(am);
+                }
             }
+            am.setMode(mode);
+            return;
         }
         am.setMode(mode);
+        if (LineSettings.fixLeAudioCalls()
+                && Build.VERSION.SDK_INT >= 31
+                && (mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_IN_CALL)
+                && !am.isSpeakerphoneOn()
+                && hasLeAudioHeadset(am)) {
+            leBridgeActive = true;
+            Api31.selectLeAudioDevice(am);
+        }
     }
 
     static boolean isLeAudioType(int type) {
         return type == TYPE_BLE_HEADSET || type == TYPE_BLE_SPEAKER;
+    }
+
+    private static boolean hasSystemLeAudioHeadset() {
+        Context context = LineSettings.application();
+        if (context == null) return false;
+        try {
+            AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+            return am != null && hasLeAudioHeadset(am);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     private static boolean hasLeAudioHeadset(AudioManager am) {
@@ -416,6 +512,40 @@ public final class LeAudioBridge {
         private static final Map<AudioManager.OnCommunicationDeviceChangedListener, ListenerEntry> LISTENERS =
                 new ConcurrentHashMap<>();
 
+        static List<AudioDeviceInfo> getAvailableCommDevicesFiltered(AudioManager am) {
+            List<AudioDeviceInfo> raw = am.getAvailableCommunicationDevices();
+            if (raw == null || raw.isEmpty() || !LineSettings.fixLeAudioCalls()) {
+                return raw != null ? raw : new ArrayList<>();
+            }
+            boolean hasLe = false;
+            boolean hasSco = false;
+            for (AudioDeviceInfo info : raw) {
+                if (info == null) continue;
+                int type = info.getType();
+                if (isLeAudioType(type)) hasLe = true;
+                else if (type == TYPE_BLUETOOTH_SCO) hasSco = true;
+            }
+            if (!hasLe || !hasSco) {
+                return raw;
+            }
+            ArrayList<AudioDeviceInfo> filtered = new ArrayList<>(raw.size());
+            for (AudioDeviceInfo info : raw) {
+                if (info != null && info.getType() != TYPE_BLUETOOTH_SCO) {
+                    filtered.add(info);
+                }
+            }
+            return filtered;
+        }
+
+        static boolean isLeAudioCommActive(AudioManager am) {
+            try {
+                AudioDeviceInfo current = am.getCommunicationDevice();
+                return current != null && isLeAudioType(current.getType());
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+
         static void addCommListener(
                 AudioManager am,
                 Executor executor,
@@ -482,19 +612,6 @@ public final class LeAudioBridge {
             } catch (Throwable ignored) {
                 return null;
             }
-        }
-
-        static AudioDeviceInfo findScoDevice(AudioManager am) {
-            try {
-                List<AudioDeviceInfo> devices = am.getAvailableCommunicationDevices();
-                for (AudioDeviceInfo info : devices) {
-                    if (info != null && info.getType() == TYPE_BLUETOOTH_SCO) {
-                        return info;
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
-            return null;
         }
 
         static void selectLeAudioDevice(AudioManager am) {
