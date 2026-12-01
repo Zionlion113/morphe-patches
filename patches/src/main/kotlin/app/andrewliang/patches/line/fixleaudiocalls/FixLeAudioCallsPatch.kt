@@ -1,0 +1,188 @@
+package app.andrewliang.patches.line.fixleaudiocalls
+
+import app.andrewliang.patches.line.shared.lineSettingsExtensionPatch
+import app.andrewliang.patches.line.shared.markLineSettingIncluded
+import app.andrewliang.patches.shared.Constants.COMPATIBILITY_LINE
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+private const val EXTENSION = "Lapp/andrewliang/extension/LeAudioBridge;"
+private const val EXTENSION_PREFIX = "Lapp/andrewliang/extension/"
+private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
+private const val AUDIO_DEVICE_INFO = "Landroid/media/AudioDeviceInfo;"
+private const val COMM_LISTENER = "Landroid/media/AudioManager\$OnCommunicationDeviceChangedListener;"
+private const val EXECUTOR = "Ljava/util/concurrent/Executor;"
+private const val CONTEXT = "Landroid/content/Context;"
+private const val RECEIVER = "Landroid/content/BroadcastReceiver;"
+private const val FILTER = "Landroid/content/IntentFilter;"
+private const val STRING = "Ljava/lang/String;"
+private const val HANDLER = "Landroid/os/Handler;"
+private const val INTENT = "Landroid/content/Intent;"
+
+private val CONTEXT_OWNERS = setOf(
+    "Landroid/content/Context;",
+    "Landroid/app/Application;",
+    "Landroid/content/ContextWrapper;",
+    "Landroid/app/Activity;",
+    "Landroid/app/Service;",
+)
+
+@Suppress("unused")
+val fixLeAudioCallsPatch = bytecodePatch(
+    name = "[Call] Fix LE Audio Bluetooth calls",
+    description = "Keeps Bluetooth LE Audio headsets connected during LINE voice and video calls by bridging " +
+        "LINE's Classic HFP / SCO selection onto the active LE Audio headset.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LINE)
+
+    dependsOn(lineSettingsExtensionPatch)
+
+    execute {
+        val targetClasses = mutableSetOf<String>()
+        classDefForEach { classDef ->
+            if (classDef.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            if (classDef.methods.any { it.callsLeAudioBridgeTargets() }) {
+                targetClasses += classDef.type
+            }
+        }
+
+        var replacedSites = 0
+        targetClasses.forEach { type ->
+            mutableClassDefBy(type).methods.forEach { method ->
+                replacedSites += method.rerouteLeAudioBridgeCalls()
+            }
+        }
+        if (replacedSites == 0) {
+            throw PatchException("No AudioManager SCO sites found in LINE")
+        }
+
+        markLineSettingIncluded("fixLeAudioCalls")
+    }
+}
+
+private fun Instruction.leAudioBridgeTarget(): String? {
+    if (opcode != Opcode.INVOKE_VIRTUAL && opcode != Opcode.INVOKE_VIRTUAL_RANGE) return null
+    val ref = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    val params = ref.parameterTypes.joinToString("")
+
+    if (ref.definingClass == AUDIO_MANAGER) {
+        return when {
+            ref.name == "startBluetoothSco" && params.isEmpty() && ref.returnType == "V" ->
+                "$EXTENSION->startBluetoothSco($AUDIO_MANAGER)V"
+
+            ref.name == "stopBluetoothSco" && params.isEmpty() && ref.returnType == "V" ->
+                "$EXTENSION->stopBluetoothSco($AUDIO_MANAGER)V"
+
+            ref.name == "setBluetoothScoOn" && params == "Z" && ref.returnType == "V" ->
+                "$EXTENSION->setBluetoothScoOn(${AUDIO_MANAGER}Z)V"
+
+            ref.name == "isBluetoothScoOn" && params.isEmpty() && ref.returnType == "Z" ->
+                "$EXTENSION->isBluetoothScoOn($AUDIO_MANAGER)Z"
+
+            ref.name == "setCommunicationDevice" &&
+                params == AUDIO_DEVICE_INFO &&
+                ref.returnType == "Z" ->
+                "$EXTENSION->setCommunicationDevice($AUDIO_MANAGER$AUDIO_DEVICE_INFO)Z"
+
+            ref.name == "getCommunicationDevice" &&
+                params.isEmpty() &&
+                ref.returnType == AUDIO_DEVICE_INFO ->
+                "$EXTENSION->getCommunicationDevice($AUDIO_MANAGER)$AUDIO_DEVICE_INFO"
+
+            ref.name == "clearCommunicationDevice" && params.isEmpty() && ref.returnType == "V" ->
+                "$EXTENSION->clearCommunicationDevice($AUDIO_MANAGER)V"
+
+            ref.name == "addOnCommunicationDeviceChangedListener" &&
+                params == "$EXECUTOR$COMM_LISTENER" &&
+                ref.returnType == "V" ->
+                "$EXTENSION->addOnCommunicationDeviceChangedListener($AUDIO_MANAGER$EXECUTOR$COMM_LISTENER)V"
+
+            ref.name == "removeOnCommunicationDeviceChangedListener" &&
+                params == COMM_LISTENER &&
+                ref.returnType == "V" ->
+                "$EXTENSION->removeOnCommunicationDeviceChangedListener($AUDIO_MANAGER$COMM_LISTENER)V"
+
+            ref.name == "setSpeakerphoneOn" && params == "Z" && ref.returnType == "V" ->
+                "$EXTENSION->setSpeakerphoneOn(${AUDIO_MANAGER}Z)V"
+
+            ref.name == "setMode" && params == "I" && ref.returnType == "V" ->
+                "$EXTENSION->setMode(${AUDIO_MANAGER}I)V"
+
+            else -> null
+        }
+    }
+
+    if (ref.definingClass in CONTEXT_OWNERS) {
+        return when {
+            ref.name == "registerReceiver" && params == "$RECEIVER$FILTER" && ref.returnType == INTENT ->
+                "$EXTENSION->registerReceiver($CONTEXT$RECEIVER$FILTER)$INTENT"
+
+            ref.name == "registerReceiver" && params == "$RECEIVER${FILTER}I" && ref.returnType == INTENT ->
+                "$EXTENSION->registerReceiver($CONTEXT$RECEIVER${FILTER}I)$INTENT"
+
+            ref.name == "registerReceiver" &&
+                params == "$RECEIVER$FILTER$STRING$HANDLER" &&
+                ref.returnType == INTENT ->
+                "$EXTENSION->registerReceiver($CONTEXT$RECEIVER$FILTER$STRING$HANDLER)$INTENT"
+
+            ref.name == "registerReceiver" &&
+                params == "$RECEIVER$FILTER$STRING${HANDLER}I" &&
+                ref.returnType == INTENT ->
+                "$EXTENSION->registerReceiver($CONTEXT$RECEIVER$FILTER$STRING${HANDLER}I)$INTENT"
+
+            ref.name == "unregisterReceiver" && params == RECEIVER && ref.returnType == "V" ->
+                "$EXTENSION->unregisterReceiver($CONTEXT$RECEIVER)V"
+
+            else -> null
+        }
+    }
+
+    return null
+}
+
+private fun Method.callsLeAudioBridgeTargets(): Boolean =
+    implementation?.instructions?.any { it.leAudioBridgeTarget() != null } == true
+
+private fun MutableMethod.rerouteLeAudioBridgeCalls(): Int {
+    if (name == "registerReceiver" || name == "unregisterReceiver") return 0
+    val sites = (implementation ?: return 0).instructions.withIndex()
+        .mapNotNull { (index, instruction) ->
+            val target = instruction.leAudioBridgeTarget() ?: return@mapNotNull null
+            Triple(index, instruction, target)
+        }
+    var count = 0
+    sites.asReversed().forEach { (index, instruction, target) ->
+        val replacement = when (instruction) {
+            is RegisterRangeInstruction -> {
+                val endReg = instruction.startRegister + instruction.registerCount - 1
+                "invoke-static/range { v${instruction.startRegister} .. v$endReg }, $target"
+            }
+
+            is FiveRegisterInstruction -> {
+                val regs = buildList {
+                    if (instruction.registerCount >= 1) add("v${instruction.registerC}")
+                    if (instruction.registerCount >= 2) add("v${instruction.registerD}")
+                    if (instruction.registerCount >= 3) add("v${instruction.registerE}")
+                    if (instruction.registerCount >= 4) add("v${instruction.registerF}")
+                    if (instruction.registerCount >= 5) add("v${instruction.registerG}")
+                }.joinToString(", ")
+                "invoke-static { $regs }, $target"
+            }
+
+            else -> return@forEach
+        }
+        replaceInstruction(index, replacement)
+        count++
+    }
+    return count
+}

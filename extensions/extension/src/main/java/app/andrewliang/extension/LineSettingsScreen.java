@@ -182,7 +182,9 @@ final class LineSettingsScreen {
                 || LineSettings.hideAttachToolsIncluded() || LineSettings.hideChatTipsIncluded()
                 || LineSettings.hideLineAiImageEditIncluded() || LineSettings.hideAgentIIncluded();
         boolean calls = LineSettings.autoRecordCallsIncluded() || LineSettings.silentCallRecordingIncluded()
-                || LineSettings.saveCallRecordingsToDeviceIncluded() || LineSettings.removeCallRecordingLimitIncluded();
+                || LineSettings.saveCallRecordingsToDeviceIncluded()
+                || LineSettings.removeCallRecordingLimitIncluded()
+                || LineSettings.fixLeAudioCallsIncluded();
         boolean premium = LineSettings.disablePremiumIncluded() || LineSettings.unlockAppIconsIncluded();
 
         if (!chats && !general && !tabs && !buttons && !calls && !premium) {
@@ -403,6 +405,13 @@ final class LineSettingsScreen {
 
         if (calls) {
             content.addView(section(activity, t("Calls", "通話")));
+            if (LineSettings.fixLeAudioCallsIncluded()) {
+                content.addView(toggle(activity, LineSettings.FIX_LE_AUDIO_CALLS,
+                        "Fix LE Audio Bluetooth calls",
+                        "Bridges LINE's Bluetooth switch onto LE Audio headsets so you do not need to turn off "
+                                + "LE Audio in system settings.",
+                        null));
+            }
             if (LineSettings.autoRecordCallsIncluded()) {
                 content.addView(toggle(activity, LineSettings.AUTO_RECORD_CALLS,
                         t("Auto-record calls", "自動錄製通話"),
