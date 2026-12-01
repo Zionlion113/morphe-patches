@@ -53,6 +53,9 @@ public final class ScrollRefreshRate {
 
         @Override // app.andrewliang.extension.ViewFinder.Lifecycle, android.app.Application.ActivityLifecycleCallbacks
         public void onActivityResumed(final Activity activity) {
+            if (BlurBars.isVoipActivity(activity)) {
+                return;
+            }
             ViewFinder.find(activity, ScrollRefreshRate.CHAT_LIST, new ViewFinder.Found() { // from class: app.andrewliang.extension.ScrollRefreshRate$1$$ExternalSyntheticLambda0
                 @Override // app.andrewliang.extension.ViewFinder.Found
                 public final void found(View view) {

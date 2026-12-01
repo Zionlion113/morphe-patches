@@ -69,6 +69,9 @@ public final class Haptics {
 
         @Override // app.andrewliang.extension.ViewFinder.Lifecycle, android.app.Application.ActivityLifecycleCallbacks
         public void onActivityResumed(final Activity activity) {
+            if (BlurBars.isVoipActivity(activity)) {
+                return;
+            }
             ViewFinder.find(activity, Haptics.CHAT_LIST, new ViewFinder.Found() { // from class: app.andrewliang.extension.Haptics$1$$ExternalSyntheticLambda0
                 @Override // app.andrewliang.extension.ViewFinder.Found
                 public final void found(View view) {

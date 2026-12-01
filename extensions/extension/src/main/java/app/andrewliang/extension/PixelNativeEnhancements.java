@@ -52,7 +52,7 @@ public final class PixelNativeEnhancements {
     private PixelNativeEnhancements() {}
 
     static void applyActivity(Activity activity) {
-        if (activity == null) {
+        if (activity == null || BlurBars.isVoipActivity(activity)) {
             return;
         }
         Window window = activity.getWindow();
@@ -434,6 +434,9 @@ public final class PixelNativeEnhancements {
         if (popup == null || anchor == null || Build.VERSION.SDK_INT < 31 || !LineSettings.pixelWindowBlur() || PowerSave.shouldDegradeEffects()) {
             return;
         }
+        if (BlurBars.isVoipClassName(popup.getClass().getName()) || BlurBars.isVoipContext(anchor.getContext())) {
+            return;
+        }
         try {
             Context ctx = anchor.getContext();
             WindowManager wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
@@ -470,6 +473,9 @@ public final class PixelNativeEnhancements {
 
     static void applyDialogBlur(Dialog dialog) {
         if (dialog == null || Build.VERSION.SDK_INT < 31 || !LineSettings.pixelWindowBlur() || PowerSave.shouldDegradeEffects()) {
+            return;
+        }
+        if (BlurBars.isVoipClassName(dialog.getClass().getName()) || BlurBars.isVoipContext(dialog.getContext())) {
             return;
         }
         Window window = dialog.getWindow();

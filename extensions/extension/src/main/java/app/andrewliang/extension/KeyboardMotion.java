@@ -63,6 +63,9 @@ public final class KeyboardMotion {
     }
 
     public static void watch(Activity activity) {
+        if (BlurBars.isVoipActivity(activity)) {
+            return;
+        }
         final View decorView = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
         if (decorView == null) {
             return;

@@ -309,7 +309,13 @@ val blurSystemBarsPatch = bytecodePatch(
 
         val windowOwners = mutableSetOf<String>()
         classDefForEach { classDef ->
-            if (classDef.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+            if (classDef.type.startsWith(EXTENSION_PREFIX) ||
+                classDef.type.startsWith("Lcom/linecorp/voip") ||
+                classDef.type.startsWith("Lcom/linecorp/andromeda") ||
+                classDef.type.startsWith("Ljp/naver/line/android/activity/call")
+            ) {
+                return@classDefForEach
+            }
             if (classDef.methods.any { it.callsModalShow() }) {
                 windowOwners += classDef.type
             }
