@@ -1,6 +1,9 @@
 package app.andrewliang.extension;
 
 import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothClass;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothHeadset;
 import android.bluetooth.BluetoothProfile;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -11,51 +14,59 @@ import android.media.AudioManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
 
 /**
- * Bridges LINE's legacy Classic Bluetooth (HFP SCO) detection and call routing onto Bluetooth LE
- * Audio headsets.
+ * Bridges LINE's Bluetooth call routing onto LE Audio earbuds while excluding smartwatches.
  *
- * <p>LINE's VoIP UI and Andromeda audio engine check {@code AudioDeviceInfo.TYPE_BLUETOOTH_SCO} and
- * {@code BluetoothProfile.HEADSET} while ignoring {@code AudioDeviceInfo.TYPE_BLE_HEADSET} (26) and
- * {@code BluetoothProfile.LE_AUDIO}. As a result:
+ * <p>Wear OS watches (such as Pixel Watch and Galaxy Watch) stay connected all day over HFP or BLE
+ * audio at index 0 of Android's device list. Because LINE does not check
+ * {@link BluetoothClass.Device.Major#WEARABLE} and ignores {@code TYPE_BLE_HEADSET} (26):
  * <ul>
- *   <li>When Android connects earbuds purely over LE Audio, LINE hides the Bluetooth icon on the
- *       in-call audio button and shows the speaker icon instead.</li>
- *   <li>When dual-mode earbuds expose both {@code TYPE_BLUETOOTH_SCO} and {@code TYPE_BLE_HEADSET},
- *       LINE picks the inactive SCO endpoint or calls {@code startBluetoothSco()}, tearing down the
- *       active LE Audio stream.</li>
+ *   <li>Answering a call routes audio to the smartwatch on the wrist instead of the earbuds or
+ *       phone.</li>
+ *   <li>LE Audio earbuds ({@code TYPE_BLE_HEADSET}) are invisible to LINE's in-call audio button,
+ *       or get disconnected when LINE calls {@code startBluetoothSco()}.</li>
  * </ul>
  *
- * <p>While an LE Audio headset is connected, this bridge exposes {@code TYPE_BLE_HEADSET} as
- * Bluetooth to LINE, deduplicates any idle {@code TYPE_BLUETOOTH_SCO} entry alongside it, suppresses
- * legacy {@code startBluetoothSco()} / {@code FORCE_BT_SCO}, and routes Bluetooth selection directly
- * to the active {@code TYPE_BLE_HEADSET} device.
+ * <p>While enabled, this bridge hides smartwatch audio endpoints from LINE's VoIP routing, exposes
+ * non-watch LE Audio headsets as Bluetooth, and routes Bluetooth call audio directly to the user's
+ * earbuds.
  */
 public final class LeAudioBridge {
 
     private static final String ACTION_SCO_UPDATED = "android.media.ACTION_SCO_AUDIO_STATE_UPDATED";
     private static final String ACTION_SCO_CHANGED = "android.media.SCO_AUDIO_STATE_CHANGED";
 
+    private static final int TYPE_UNKNOWN = 0;
     private static final int TYPE_BUILTIN_EARPIECE = 1;
     private static final int TYPE_BLUETOOTH_SCO = 7;
+    private static final int TYPE_HEARING_AID = 23;
     private static final int TYPE_BLE_HEADSET = 26;
     private static final int TYPE_BLE_SPEAKER = 27;
+
+    private static final long WATCH_CACHE_TTL_MS = 10_000L;
 
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final CopyOnWriteArrayList<ScoReceiverEntry> SCO_RECEIVERS = new CopyOnWriteArrayList<>();
 
     private static volatile boolean leBridgeActive;
     private static volatile AudioDeviceInfo mappedScoDevice;
+    private static volatile Set<String> cachedWatchNames = Collections.emptySet();
+    private static volatile long lastWatchScanMs;
 
     private LeAudioBridge() {}
 
@@ -71,41 +82,142 @@ public final class LeAudioBridge {
         }
     }
 
+    static boolean isWatchName(String rawName) {
+        if (rawName == null || rawName.isEmpty()) return false;
+        String lower = rawName.toLowerCase(Locale.ROOT);
+        return lower.contains("watch")
+                || lower.contains("wear os")
+                || lower.contains("gear s")
+                || lower.contains("smartband")
+                || lower.contains("手錶")
+                || lower.contains("手表");
+    }
+
+    static boolean isWatchBluetoothDevice(BluetoothDevice device) {
+        if (device == null) return false;
+        try {
+            BluetoothClass btClass = device.getBluetoothClass();
+            if (btClass != null && btClass.getMajorDeviceClass() == BluetoothClass.Device.Major.WEARABLE) {
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (isWatchName(device.getName())) return true;
+            if (Build.VERSION.SDK_INT >= 30 && isWatchName(device.getAlias())) return true;
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private static Set<String> bondedWatchNames() {
+        long now = SystemClock.uptimeMillis();
+        if (now - lastWatchScanMs < WATCH_CACHE_TTL_MS) {
+            return cachedWatchNames;
+        }
+        lastWatchScanMs = now;
+        try {
+            BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+            if (adapter == null) return cachedWatchNames;
+            Set<BluetoothDevice> bonded = adapter.getBondedDevices();
+            if (bonded == null || bonded.isEmpty()) return cachedWatchNames;
+            Set<String> names = new HashSet<>();
+            for (BluetoothDevice dev : bonded) {
+                if (isWatchBluetoothDevice(dev)) {
+                    try {
+                        String name = dev.getName();
+                        if (name != null && !name.isEmpty()) names.add(name);
+                        if (Build.VERSION.SDK_INT >= 30) {
+                            String alias = dev.getAlias();
+                            if (alias != null && !alias.isEmpty()) names.add(alias);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            cachedWatchNames = names;
+        } catch (Throwable ignored) {
+        }
+        return cachedWatchNames;
+    }
+
+    static boolean isWatchAudioDevice(AudioDeviceInfo info) {
+        if (info == null) return false;
+        int type = info.getType();
+        if (type != TYPE_BLUETOOTH_SCO
+                && type != TYPE_BLE_HEADSET
+                && type != TYPE_BLE_SPEAKER
+                && type != 8 /* TYPE_BLUETOOTH_A2DP */) {
+            return false;
+        }
+        CharSequence prod = info.getProductName();
+        String name = prod != null ? prod.toString() : "";
+        if (isWatchName(name)) {
+            return true;
+        }
+        return !name.isEmpty() && bondedWatchNames().contains(name);
+    }
+
     public static int getDeviceType(AudioDeviceInfo info) {
-        if (info == null) return 0;
+        if (info == null) return TYPE_UNKNOWN;
         int realType = info.getType();
-        if (Build.VERSION.SDK_INT >= 31 && isLeAudioType(realType) && LineSettings.fixLeAudioCalls()) {
+        if (!LineSettings.fixLeAudioCalls()) {
+            return realType;
+        }
+        if (isWatchAudioDevice(info)) {
+            return TYPE_UNKNOWN;
+        }
+        if (Build.VERSION.SDK_INT >= 31 && isLeAudioType(realType)) {
             return TYPE_BLUETOOTH_SCO;
         }
         return realType;
     }
 
+    public static List<BluetoothDevice> getConnectedDevices(BluetoothHeadset headset) {
+        if (headset == null) return new ArrayList<>();
+        List<BluetoothDevice> raw = headset.getConnectedDevices();
+        if (raw == null || raw.isEmpty() || !LineSettings.fixLeAudioCalls()) {
+            return raw != null ? raw : new ArrayList<>();
+        }
+        ArrayList<BluetoothDevice> filtered = new ArrayList<>(raw.size());
+        for (BluetoothDevice device : raw) {
+            if (device != null && !isWatchBluetoothDevice(device)) {
+                filtered.add(device);
+            }
+        }
+        return filtered;
+    }
+
     public static AudioDeviceInfo[] getDevices(AudioManager am, int flags) {
         if (am == null) return new AudioDeviceInfo[0];
         AudioDeviceInfo[] raw = am.getDevices(flags);
-        if (raw == null || raw.length == 0 || Build.VERSION.SDK_INT < 31 || !LineSettings.fixLeAudioCalls()) {
+        if (raw == null || raw.length == 0 || !LineSettings.fixLeAudioCalls()) {
             return raw;
         }
         boolean hasLeSink = false;
         boolean hasLeSource = false;
-        boolean hasSco = false;
+        boolean hasWatchOrDup = false;
         for (AudioDeviceInfo info : raw) {
             if (info == null) continue;
+            if (isWatchAudioDevice(info)) {
+                hasWatchOrDup = true;
+                continue;
+            }
             int type = info.getType();
-            if (isLeAudioType(type)) {
+            if (Build.VERSION.SDK_INT >= 31 && isLeAudioType(type)) {
                 if (info.isSink()) hasLeSink = true;
                 if (info.isSource()) hasLeSource = true;
             } else if (type == TYPE_BLUETOOTH_SCO) {
-                hasSco = true;
+                hasWatchOrDup = true;
             }
         }
-        if (!hasSco || (!hasLeSink && !hasLeSource)) {
+        if (!hasWatchOrDup) {
             return raw;
         }
         ArrayList<AudioDeviceInfo> filtered = new ArrayList<>(raw.length);
         for (AudioDeviceInfo info : raw) {
-            if (info == null) continue;
-            if (info.getType() == TYPE_BLUETOOTH_SCO) {
+            if (info == null || isWatchAudioDevice(info)) continue;
+            if (Build.VERSION.SDK_INT >= 31 && info.getType() == TYPE_BLUETOOTH_SCO) {
                 if ((info.isSink() && hasLeSink) || (info.isSource() && hasLeSource)) {
                     continue;
                 }
@@ -124,11 +236,16 @@ public final class LeAudioBridge {
 
     public static int getProfileConnectionState(BluetoothAdapter adapter, int profile) {
         if (adapter == null) return BluetoothProfile.STATE_DISCONNECTED;
-        if (Build.VERSION.SDK_INT >= 31
-                && profile == BluetoothProfile.HEADSET
-                && LineSettings.fixLeAudioCalls()
-                && hasSystemLeAudioHeadset()) {
-            return BluetoothProfile.STATE_CONNECTED;
+        if (profile == BluetoothProfile.HEADSET && LineSettings.fixLeAudioCalls()) {
+            AudioManager am = systemAudioManager();
+            if (am != null) {
+                if (hasNonWatchBluetoothHeadset(am)) {
+                    return BluetoothProfile.STATE_CONNECTED;
+                }
+                if (hasOnlyWatchBluetoothDevice(am)) {
+                    return BluetoothProfile.STATE_DISCONNECTED;
+                }
+            }
         }
         return adapter.getProfileConnectionState(profile);
     }
@@ -214,21 +331,52 @@ public final class LeAudioBridge {
 
     public static void startBluetoothSco(AudioManager am) {
         if (am == null) return;
-        if (!LineSettings.fixLeAudioCalls() || Build.VERSION.SDK_INT < 31 || !hasLeAudioHeadset(am)) {
+        if (!LineSettings.fixLeAudioCalls() || Build.VERSION.SDK_INT < 31) {
             am.startBluetoothSco();
             return;
         }
 
-        leBridgeActive = true;
-        mappedScoDevice = null;
-        try {
-            if (am.isSpeakerphoneOn()) {
-                am.setSpeakerphoneOn(false);
+        AudioDeviceInfo leDevice = Api31.findNonWatchLeAudioDevice(am);
+        if (leDevice != null || hasNonWatchLeAudioOutput(am)) {
+            leBridgeActive = true;
+            mappedScoDevice = null;
+            try {
+                if (am.isSpeakerphoneOn()) {
+                    am.setSpeakerphoneOn(false);
+                }
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
+            if (leDevice != null) {
+                Api31.selectDeviceIfNeeded(am, leDevice);
+            }
+            notifyScoTransitionConnected();
+            return;
         }
-        Api31.selectLeAudioDevice(am);
-        notifyScoTransitionConnected();
+
+        // Classic Bluetooth earbuds connected alongside a smartwatch: explicitly select the earbuds
+        // instead of letting legacy startBluetoothSco() open SCO to the watch at index 0.
+        AudioDeviceInfo classicHeadset = Api31.findNonWatchClassicHeadset(am);
+        if (classicHeadset != null) {
+            try {
+                if (am.isSpeakerphoneOn()) {
+                    am.setSpeakerphoneOn(false);
+                }
+            } catch (Throwable ignored) {
+            }
+            if (Api31.selectDeviceIfNeeded(am, classicHeadset)) {
+                return;
+            }
+            am.startBluetoothSco();
+            return;
+        }
+
+        // Only a smartwatch is connected: do not open SCO to the watch; keep audio on the phone.
+        if (hasOnlyWatchBluetoothDevice(am)) {
+            notifyScoDisconnected();
+            return;
+        }
+
+        am.startBluetoothSco();
     }
 
     public static void stopBluetoothSco(AudioManager am) {
@@ -249,10 +397,10 @@ public final class LeAudioBridge {
             int mode = am.getMode();
             if (mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_IN_CALL) {
                 if (!am.isSpeakerphoneOn()) {
-                    Api31.routeToEarpieceIfLeActive(am);
+                    Api31.routeToEarpieceIfBluetoothActive(am);
                 }
             } else {
-                Api31.clearIfLeAudioActive(am);
+                Api31.clearIfBluetoothActive(am);
             }
             notifyScoDisconnected();
         }
@@ -266,11 +414,20 @@ public final class LeAudioBridge {
         }
 
         if (on) {
-            if (hasLeAudioHeadset(am)) {
-                // Suppress FORCE_BT_SCO so Android keeps routing voice audio to TYPE_BLE_HEADSET.
+            AudioDeviceInfo leDevice = Api31.findNonWatchLeAudioDevice(am);
+            if (leDevice != null || hasNonWatchLeAudioOutput(am)) {
                 leBridgeActive = true;
-                Api31.selectLeAudioDevice(am);
+                if (leDevice != null) {
+                    Api31.selectDeviceIfNeeded(am, leDevice);
+                }
                 return;
+            }
+            if (hasOnlyWatchBluetoothDevice(am)) {
+                return;
+            }
+            AudioDeviceInfo classicHeadset = Api31.findNonWatchClassicHeadset(am);
+            if (classicHeadset != null) {
+                Api31.selectDeviceIfNeeded(am, classicHeadset);
             }
             am.setBluetoothScoOn(true);
         } else {
@@ -283,10 +440,10 @@ public final class LeAudioBridge {
     public static boolean isBluetoothScoOn(AudioManager am) {
         if (am == null) return false;
         if (LineSettings.fixLeAudioCalls() && Build.VERSION.SDK_INT >= 31) {
-            if (leBridgeActive && hasLeAudioHeadset(am)) {
+            if (leBridgeActive && hasNonWatchBluetoothHeadset(am)) {
                 return true;
             }
-            if (Api31.isLeAudioCommActive(am)) {
+            if (Api31.isNonWatchBluetoothCommActive(am)) {
                 return true;
             }
             leBridgeActive = false;
@@ -301,9 +458,27 @@ public final class LeAudioBridge {
             return Api31.setCommDeviceRaw(am, device);
         }
 
+        // Never route LINE calls to a smartwatch; redirect to the user's earbuds or keep phone earpiece.
+        if (isWatchAudioDevice(device)) {
+            AudioDeviceInfo realHeadset = Api31.findBestNonWatchHeadset(am);
+            if (realHeadset != null) {
+                leBridgeActive = isLeAudioType(realHeadset.getType());
+                mappedScoDevice = leBridgeActive ? device : null;
+                boolean ok = Api31.selectDeviceIfNeeded(am, realHeadset);
+                if (ok && leBridgeActive) {
+                    Api31.notifyWrappedListeners(device);
+                }
+                return ok;
+            }
+            leBridgeActive = false;
+            mappedScoDevice = null;
+            Api31.routeToEarpieceIfBluetoothActive(am);
+            return false;
+        }
+
         int type = device.getType();
         if (type == TYPE_BLUETOOTH_SCO) {
-            AudioDeviceInfo leDevice = Api31.findLeAudioDevice(am);
+            AudioDeviceInfo leDevice = Api31.findNonWatchLeAudioDevice(am);
             if (leDevice != null) {
                 leBridgeActive = true;
                 mappedScoDevice = device;
@@ -339,10 +514,15 @@ public final class LeAudioBridge {
     public static AudioDeviceInfo getCommunicationDevice(AudioManager am) {
         if (am == null || Build.VERSION.SDK_INT < 31) return null;
         AudioDeviceInfo actual = Api31.getCommDeviceRaw(am);
-        if (LineSettings.fixLeAudioCalls() && leBridgeActive && actual != null && isLeAudioType(actual.getType())) {
-            AudioDeviceInfo sco = mappedScoDevice;
-            if (sco != null) {
-                return sco;
+        if (LineSettings.fixLeAudioCalls() && actual != null) {
+            if (isWatchAudioDevice(actual)) {
+                return null;
+            }
+            if (leBridgeActive && isLeAudioType(actual.getType())) {
+                AudioDeviceInfo sco = mappedScoDevice;
+                if (sco != null) {
+                    return sco;
+                }
             }
         }
         return actual;
@@ -378,7 +558,7 @@ public final class LeAudioBridge {
             if (on) {
                 leBridgeActive = false;
                 mappedScoDevice = null;
-                Api31.clearIfLeAudioActive(am);
+                Api31.clearIfBluetoothActive(am);
             } else if (leBridgeActive && !am.isSpeakerphoneOn()) {
                 return;
             }
@@ -393,7 +573,7 @@ public final class LeAudioBridge {
                 leBridgeActive = false;
                 mappedScoDevice = null;
                 if (Build.VERSION.SDK_INT >= 31) {
-                    Api31.clearIfLeAudioActive(am);
+                    Api31.clearIfBluetoothActive(am);
                 }
             }
             am.setMode(mode);
@@ -403,10 +583,14 @@ public final class LeAudioBridge {
         if (LineSettings.fixLeAudioCalls()
                 && Build.VERSION.SDK_INT >= 31
                 && (mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_IN_CALL)
-                && !am.isSpeakerphoneOn()
-                && hasLeAudioHeadset(am)) {
-            leBridgeActive = true;
-            Api31.selectLeAudioDevice(am);
+                && !am.isSpeakerphoneOn()) {
+            AudioDeviceInfo bestHeadset = Api31.findBestNonWatchHeadset(am);
+            if (bestHeadset != null) {
+                leBridgeActive = isLeAudioType(bestHeadset.getType());
+                Api31.selectDeviceIfNeeded(am, bestHeadset);
+            } else if (Api31.isWatchCurrentlySelected(am)) {
+                Api31.routeToEarpieceIfBluetoothActive(am);
+            }
         }
     }
 
@@ -414,25 +598,61 @@ public final class LeAudioBridge {
         return type == TYPE_BLE_HEADSET || type == TYPE_BLE_SPEAKER;
     }
 
-    private static boolean hasSystemLeAudioHeadset() {
+    static boolean isAnyBluetoothCommType(int type) {
+        return type == TYPE_BLE_HEADSET
+                || type == TYPE_BLUETOOTH_SCO
+                || type == TYPE_HEARING_AID
+                || type == TYPE_BLE_SPEAKER;
+    }
+
+    private static AudioManager systemAudioManager() {
         Context context = LineSettings.application();
-        if (context == null) return false;
+        if (context == null) return null;
         try {
-            AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-            return am != null && hasLeAudioHeadset(am);
+            return (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
         } catch (Throwable ignored) {
-            return false;
+            return null;
         }
     }
 
-    private static boolean hasLeAudioHeadset(AudioManager am) {
-        if (Build.VERSION.SDK_INT >= 31 && Api31.findLeAudioDevice(am) != null) {
+    private static boolean hasNonWatchLeAudioOutput(AudioManager am) {
+        try {
+            AudioDeviceInfo[] outputs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
+            for (AudioDeviceInfo info : outputs) {
+                if (info != null && !isWatchAudioDevice(info) && isLeAudioType(info.getType())) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private static boolean hasNonWatchBluetoothHeadset(AudioManager am) {
+        if (Build.VERSION.SDK_INT >= 31 && Api31.findBestNonWatchHeadset(am) != null) {
             return true;
         }
         try {
             AudioDeviceInfo[] outputs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
             for (AudioDeviceInfo info : outputs) {
-                if (info != null && isLeAudioType(info.getType())) {
+                if (info != null && !isWatchAudioDevice(info) && isAnyBluetoothCommType(info.getType())) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    private static boolean hasOnlyWatchBluetoothDevice(AudioManager am) {
+        if (hasNonWatchBluetoothHeadset(am)) return false;
+        if (Build.VERSION.SDK_INT >= 31 && Api31.hasAnyWatchCommDevice(am)) {
+            return true;
+        }
+        try {
+            AudioDeviceInfo[] outputs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
+            for (AudioDeviceInfo info : outputs) {
+                if (info != null && isWatchAudioDevice(info)) {
                     return true;
                 }
             }
@@ -517,33 +737,64 @@ public final class LeAudioBridge {
             if (raw == null || raw.isEmpty() || !LineSettings.fixLeAudioCalls()) {
                 return raw != null ? raw : new ArrayList<>();
             }
-            boolean hasLe = false;
-            boolean hasSco = false;
+            boolean hasNonWatchLe = false;
+            boolean needsFilter = false;
             for (AudioDeviceInfo info : raw) {
                 if (info == null) continue;
+                if (isWatchAudioDevice(info)) {
+                    needsFilter = true;
+                    continue;
+                }
                 int type = info.getType();
-                if (isLeAudioType(type)) hasLe = true;
-                else if (type == TYPE_BLUETOOTH_SCO) hasSco = true;
+                if (isLeAudioType(type)) {
+                    hasNonWatchLe = true;
+                } else if (type == TYPE_BLUETOOTH_SCO) {
+                    needsFilter = true;
+                }
             }
-            if (!hasLe || !hasSco) {
+            if (!needsFilter) {
                 return raw;
             }
             ArrayList<AudioDeviceInfo> filtered = new ArrayList<>(raw.size());
             for (AudioDeviceInfo info : raw) {
-                if (info != null && info.getType() != TYPE_BLUETOOTH_SCO) {
-                    filtered.add(info);
+                if (info == null || isWatchAudioDevice(info)) continue;
+                if (hasNonWatchLe && info.getType() == TYPE_BLUETOOTH_SCO) {
+                    continue;
                 }
+                filtered.add(info);
             }
             return filtered;
         }
 
-        static boolean isLeAudioCommActive(AudioManager am) {
+        static boolean isNonWatchBluetoothCommActive(AudioManager am) {
             try {
                 AudioDeviceInfo current = am.getCommunicationDevice();
-                return current != null && isLeAudioType(current.getType());
+                return current != null
+                        && !isWatchAudioDevice(current)
+                        && isAnyBluetoothCommType(current.getType());
             } catch (Throwable ignored) {
                 return false;
             }
+        }
+
+        static boolean isWatchCurrentlySelected(AudioManager am) {
+            try {
+                AudioDeviceInfo current = am.getCommunicationDevice();
+                return current != null && isWatchAudioDevice(current);
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+
+        static boolean hasAnyWatchCommDevice(AudioManager am) {
+            try {
+                List<AudioDeviceInfo> devices = am.getAvailableCommunicationDevices();
+                for (AudioDeviceInfo info : devices) {
+                    if (info != null && isWatchAudioDevice(info)) return true;
+                }
+            } catch (Throwable ignored) {
+            }
+            return false;
         }
 
         static void addCommListener(
@@ -556,14 +807,23 @@ public final class LeAudioBridge {
                 return;
             }
             AudioManager.OnCommunicationDeviceChangedListener wrapper = device -> {
-                if (LineSettings.fixLeAudioCalls()
-                        && leBridgeActive
-                        && device != null
-                        && isLeAudioType(device.getType())) {
-                    AudioDeviceInfo sco = mappedScoDevice;
-                    if (sco != null) {
-                        listener.onCommunicationDeviceChanged(sco);
+                if (LineSettings.fixLeAudioCalls() && device != null) {
+                    if (isWatchAudioDevice(device)) {
+                        // Redirect if Android selected the smartwatch during call setup.
+                        AudioDeviceInfo headset = findBestNonWatchHeadset(am);
+                        if (headset != null) {
+                            selectDeviceIfNeeded(am, headset);
+                        } else {
+                            routeToEarpieceIfBluetoothActive(am);
+                        }
                         return;
+                    }
+                    if (leBridgeActive && isLeAudioType(device.getType())) {
+                        AudioDeviceInfo sco = mappedScoDevice;
+                        if (sco != null) {
+                            listener.onCommunicationDeviceChanged(sco);
+                            return;
+                        }
                     }
                 }
                 listener.onCommunicationDeviceChanged(device);
@@ -594,12 +854,12 @@ public final class LeAudioBridge {
             }
         }
 
-        static AudioDeviceInfo findLeAudioDevice(AudioManager am) {
+        static AudioDeviceInfo findNonWatchLeAudioDevice(AudioManager am) {
             try {
                 List<AudioDeviceInfo> devices = am.getAvailableCommunicationDevices();
                 AudioDeviceInfo speaker = null;
                 for (AudioDeviceInfo info : devices) {
-                    if (info == null) continue;
+                    if (info == null || isWatchAudioDevice(info)) continue;
                     int type = info.getType();
                     if (type == TYPE_BLE_HEADSET) {
                         return info;
@@ -614,11 +874,25 @@ public final class LeAudioBridge {
             }
         }
 
-        static void selectLeAudioDevice(AudioManager am) {
-            AudioDeviceInfo leDevice = findLeAudioDevice(am);
-            if (leDevice != null) {
-                selectDeviceIfNeeded(am, leDevice);
+        static AudioDeviceInfo findNonWatchClassicHeadset(AudioManager am) {
+            try {
+                List<AudioDeviceInfo> devices = am.getAvailableCommunicationDevices();
+                for (AudioDeviceInfo info : devices) {
+                    if (info == null || isWatchAudioDevice(info)) continue;
+                    int type = info.getType();
+                    if (type == TYPE_BLUETOOTH_SCO || type == TYPE_HEARING_AID) {
+                        return info;
+                    }
+                }
+            } catch (Throwable ignored) {
             }
+            return null;
+        }
+
+        static AudioDeviceInfo findBestNonWatchHeadset(AudioManager am) {
+            AudioDeviceInfo le = findNonWatchLeAudioDevice(am);
+            if (le != null) return le;
+            return findNonWatchClassicHeadset(am);
         }
 
         static boolean selectDeviceIfNeeded(AudioManager am, AudioDeviceInfo target) {
@@ -633,10 +907,12 @@ public final class LeAudioBridge {
             }
         }
 
-        static void routeToEarpieceIfLeActive(AudioManager am) {
+        static void routeToEarpieceIfBluetoothActive(AudioManager am) {
             try {
                 AudioDeviceInfo current = am.getCommunicationDevice();
-                if (current != null && !isLeAudioType(current.getType())) {
+                if (current != null
+                        && !isWatchAudioDevice(current)
+                        && !isAnyBluetoothCommType(current.getType())) {
                     return;
                 }
                 List<AudioDeviceInfo> devices = am.getAvailableCommunicationDevices();
@@ -651,10 +927,12 @@ public final class LeAudioBridge {
             }
         }
 
-        static void clearIfLeAudioActive(AudioManager am) {
+        static void clearIfBluetoothActive(AudioManager am) {
             try {
                 AudioDeviceInfo current = am.getCommunicationDevice();
-                if (current == null || isLeAudioType(current.getType())) {
+                if (current == null
+                        || isWatchAudioDevice(current)
+                        || isAnyBluetoothCommType(current.getType())) {
                     am.clearCommunicationDevice();
                 }
             } catch (Throwable ignored) {

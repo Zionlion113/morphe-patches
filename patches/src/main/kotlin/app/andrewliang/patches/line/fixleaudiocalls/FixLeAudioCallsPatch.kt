@@ -22,6 +22,7 @@ private const val AUDIO_DEVICE_INFO = "Landroid/media/AudioDeviceInfo;"
 private const val AUDIO_DEVICE_ARRAY = "[Landroid/media/AudioDeviceInfo;"
 private const val LIST = "Ljava/util/List;"
 private const val BLUETOOTH_ADAPTER = "Landroid/bluetooth/BluetoothAdapter;"
+private const val BLUETOOTH_HEADSET = "Landroid/bluetooth/BluetoothHeadset;"
 private const val COMM_LISTENER = "Landroid/media/AudioManager\$OnCommunicationDeviceChangedListener;"
 private const val EXECUTOR = "Ljava/util/concurrent/Executor;"
 private const val CONTEXT = "Landroid/content/Context;"
@@ -88,6 +89,13 @@ private fun Instruction.leAudioBridgeTarget(): String? {
     if (ref.definingClass == BLUETOOTH_ADAPTER) {
         if (ref.name == "getProfileConnectionState" && params == "I" && ref.returnType == "I") {
             return "$EXTENSION->getProfileConnectionState(${BLUETOOTH_ADAPTER}I)I"
+        }
+        return null
+    }
+
+    if (ref.definingClass == BLUETOOTH_HEADSET) {
+        if (ref.name == "getConnectedDevices" && params.isEmpty() && ref.returnType == LIST) {
+            return "$EXTENSION->getConnectedDevices($BLUETOOTH_HEADSET)$LIST"
         }
         return null
     }
