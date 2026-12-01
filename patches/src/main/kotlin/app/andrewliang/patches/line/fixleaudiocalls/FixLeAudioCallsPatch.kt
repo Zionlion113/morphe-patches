@@ -17,12 +17,17 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION = "Lapp/andrewliang/extension/LeAudioBridge;"
 private const val EXTENSION_PREFIX = "Lapp/andrewliang/extension/"
+private const val ANDROIDX_TELECOM_PREFIX = "Landroidx/core/telecom/"
 private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
 private const val AUDIO_DEVICE_INFO = "Landroid/media/AudioDeviceInfo;"
 private const val AUDIO_DEVICE_ARRAY = "[Landroid/media/AudioDeviceInfo;"
 private const val LIST = "Ljava/util/List;"
+private const val COLLECTION = "Ljava/util/Collection;"
 private const val BLUETOOTH_ADAPTER = "Landroid/bluetooth/BluetoothAdapter;"
 private const val BLUETOOTH_HEADSET = "Landroid/bluetooth/BluetoothHeadset;"
+private const val BLUETOOTH_DEVICE = "Landroid/bluetooth/BluetoothDevice;"
+private const val CALL_AUDIO_STATE = "Landroid/telecom/CallAudioState;"
+private const val TELECOM_CONNECTION = "Landroid/telecom/Connection;"
 private const val COMM_LISTENER = "Landroid/media/AudioManager\$OnCommunicationDeviceChangedListener;"
 private const val EXECUTOR = "Ljava/util/concurrent/Executor;"
 private const val CONTEXT = "Landroid/content/Context;"
@@ -52,10 +57,21 @@ val fixLeAudioCallsPatch = bytecodePatch(
     dependsOn(lineSettingsExtensionPatch)
 
     execute {
+        val connectionOwners = mutableSetOf(TELECOM_CONNECTION)
+        classDefForEach { classDef ->
+            if (classDef.superclass == TELECOM_CONNECTION) {
+                connectionOwners += classDef.type
+            }
+        }
+
         val targetClasses = mutableSetOf<String>()
         classDefForEach { classDef ->
-            if (classDef.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
-            if (classDef.methods.any { it.callsLeAudioBridgeTargets() }) {
+            if (classDef.type.startsWith(EXTENSION_PREFIX) ||
+                classDef.type.startsWith(ANDROIDX_TELECOM_PREFIX)
+            ) {
+                return@classDefForEach
+            }
+            if (classDef.methods.any { it.callsLeAudioBridgeTargets(connectionOwners) }) {
                 targetClasses += classDef.type
             }
         }
@@ -63,7 +79,7 @@ val fixLeAudioCallsPatch = bytecodePatch(
         var replacedSites = 0
         targetClasses.forEach { type ->
             mutableClassDefBy(type).methods.forEach { method ->
-                replacedSites += method.rerouteLeAudioBridgeCalls()
+                replacedSites += method.rerouteLeAudioBridgeCalls(connectionOwners)
             }
         }
         if (replacedSites == 0) {
@@ -74,7 +90,7 @@ val fixLeAudioCallsPatch = bytecodePatch(
     }
 }
 
-private fun Instruction.leAudioBridgeTarget(): String? {
+private fun Instruction.leAudioBridgeTarget(connectionOwners: Set<String>): String? {
     if (opcode != Opcode.INVOKE_VIRTUAL && opcode != Opcode.INVOKE_VIRTUAL_RANGE) return null
     val ref = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return null
     val params = ref.parameterTypes.joinToString("")
@@ -94,8 +110,30 @@ private fun Instruction.leAudioBridgeTarget(): String? {
     }
 
     if (ref.definingClass == BLUETOOTH_HEADSET) {
-        if (ref.name == "getConnectedDevices" && params.isEmpty() && ref.returnType == LIST) {
-            return "$EXTENSION->getConnectedDevices($BLUETOOTH_HEADSET)$LIST"
+        return when {
+            ref.name == "getConnectedDevices" && params.isEmpty() && ref.returnType == LIST ->
+                "$EXTENSION->getConnectedDevices($BLUETOOTH_HEADSET)$LIST"
+
+            ref.name == "getConnectionState" && params == BLUETOOTH_DEVICE && ref.returnType == "I" ->
+                "$EXTENSION->getConnectionState($BLUETOOTH_HEADSET$BLUETOOTH_DEVICE)I"
+
+            ref.name == "isAudioConnected" && params == BLUETOOTH_DEVICE && ref.returnType == "Z" ->
+                "$EXTENSION->isAudioConnected($BLUETOOTH_HEADSET$BLUETOOTH_DEVICE)Z"
+
+            else -> null
+        }
+    }
+
+    if (ref.definingClass == CALL_AUDIO_STATE) {
+        if (ref.name == "getSupportedBluetoothDevices" && params.isEmpty() && ref.returnType == COLLECTION) {
+            return "$EXTENSION->getSupportedBluetoothDevices($CALL_AUDIO_STATE)$COLLECTION"
+        }
+        return null
+    }
+
+    if (ref.definingClass in connectionOwners) {
+        if (ref.name == "requestBluetoothAudio" && params == BLUETOOTH_DEVICE && ref.returnType == "V") {
+            return "$EXTENSION->requestBluetoothAudio($TELECOM_CONNECTION$BLUETOOTH_DEVICE)V"
         }
         return null
     }
@@ -181,14 +219,14 @@ private fun Instruction.leAudioBridgeTarget(): String? {
     return null
 }
 
-private fun Method.callsLeAudioBridgeTargets(): Boolean =
-    implementation?.instructions?.any { it.leAudioBridgeTarget() != null } == true
+private fun Method.callsLeAudioBridgeTargets(connectionOwners: Set<String>): Boolean =
+    implementation?.instructions?.any { it.leAudioBridgeTarget(connectionOwners) != null } == true
 
-private fun MutableMethod.rerouteLeAudioBridgeCalls(): Int {
+private fun MutableMethod.rerouteLeAudioBridgeCalls(connectionOwners: Set<String>): Int {
     if (name == "registerReceiver" || name == "unregisterReceiver") return 0
     val sites = (implementation ?: return 0).instructions.withIndex()
         .mapNotNull { (index, instruction) ->
-            val target = instruction.leAudioBridgeTarget() ?: return@mapNotNull null
+            val target = instruction.leAudioBridgeTarget(connectionOwners) ?: return@mapNotNull null
             Triple(index, instruction, target)
         }
     var count = 0
