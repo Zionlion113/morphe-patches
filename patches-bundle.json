@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-04T00:34:12",
+  "description": "## [3.13.0-dev.48](https://github.com/Zionlion113/morphe-patches/tree/dev)\n\n### \ud83d\udc1b Bug Fixes\n\n* **LINE - Fix LE Audio Bluetooth calls:** route Telecom calls to earbuds before watches and keep audio icon synced (#30)",
+  "download_url": "https://github.com/Zionlion113/morphe-patches/raw/refs/heads/builds/patches-3.13.0-dev.48.mpp",
+  "signature_download_url": "",
+  "version": "3.13.0-dev.48"
+}
