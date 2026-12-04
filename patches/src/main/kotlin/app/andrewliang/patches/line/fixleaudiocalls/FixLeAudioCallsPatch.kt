@@ -16,8 +16,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION = "Lapp/andrewliang/extension/LeAudioBridge;"
+private const val TELECOM_EXTENSION = "Lapp/andrewliang/extension/LeAudioTelecomBridge;"
 private const val EXTENSION_PREFIX = "Lapp/andrewliang/extension/"
-private const val ANDROIDX_TELECOM_PREFIX = "Landroidx/core/telecom/"
 private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
 private const val AUDIO_DEVICE_INFO = "Landroid/media/AudioDeviceInfo;"
 private const val AUDIO_DEVICE_ARRAY = "[Landroid/media/AudioDeviceInfo;"
@@ -28,6 +28,14 @@ private const val BLUETOOTH_HEADSET = "Landroid/bluetooth/BluetoothHeadset;"
 private const val BLUETOOTH_DEVICE = "Landroid/bluetooth/BluetoothDevice;"
 private const val CALL_AUDIO_STATE = "Landroid/telecom/CallAudioState;"
 private const val TELECOM_CONNECTION = "Landroid/telecom/Connection;"
+private const val TELECOM_MANAGER = "Landroid/telecom/TelecomManager;"
+private const val CALL_ATTRIBUTES = "Landroid/telecom/CallAttributes;"
+private const val CALL_CONTROL = "Landroid/telecom/CallControl;"
+private const val CALL_ENDPOINT = "Landroid/telecom/CallEndpoint;"
+private const val CALL_CONTROL_CALLBACK = "Landroid/telecom/CallControlCallback;"
+private const val CALL_EVENT_CALLBACK = "Landroid/telecom/CallEventCallback;"
+private const val DISCONNECT_CAUSE = "Landroid/telecom/DisconnectCause;"
+private const val OUTCOME_RECEIVER = "Landroid/os/OutcomeReceiver;"
 private const val COMM_LISTENER = "Landroid/media/AudioManager\$OnCommunicationDeviceChangedListener;"
 private const val EXECUTOR = "Ljava/util/concurrent/Executor;"
 private const val CONTEXT = "Landroid/content/Context;"
@@ -66,9 +74,7 @@ val fixLeAudioCallsPatch = bytecodePatch(
 
         val targetClasses = mutableSetOf<String>()
         classDefForEach { classDef ->
-            if (classDef.type.startsWith(EXTENSION_PREFIX) ||
-                classDef.type.startsWith(ANDROIDX_TELECOM_PREFIX)
-            ) {
+            if (classDef.type.startsWith(EXTENSION_PREFIX)) {
                 return@classDefForEach
             }
             if (classDef.methods.any { it.callsLeAudioBridgeTargets(connectionOwners) }) {
@@ -95,11 +101,42 @@ private fun Instruction.leAudioBridgeTarget(connectionOwners: Set<String>): Stri
     val ref = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return null
     val params = ref.parameterTypes.joinToString("")
 
-    if (ref.definingClass == AUDIO_DEVICE_INFO) {
-        if (ref.name == "getType" && params.isEmpty() && ref.returnType == "I") {
-            return "$EXTENSION->getDeviceType($AUDIO_DEVICE_INFO)I"
+    if (ref.definingClass == TELECOM_MANAGER) {
+        if (ref.name == "addCall" &&
+            params == "$CALL_ATTRIBUTES$EXECUTOR$OUTCOME_RECEIVER$CALL_CONTROL_CALLBACK$CALL_EVENT_CALLBACK" &&
+            ref.returnType == "V"
+        ) {
+            return "$TELECOM_EXTENSION->addCall(" +
+                "$TELECOM_MANAGER$CALL_ATTRIBUTES$EXECUTOR$OUTCOME_RECEIVER$CALL_CONTROL_CALLBACK$CALL_EVENT_CALLBACK" +
+                ")V"
         }
         return null
+    }
+
+    if (ref.definingClass == CALL_CONTROL) {
+        return when {
+            ref.name == "answer" &&
+                params == "I$EXECUTOR$OUTCOME_RECEIVER" &&
+                ref.returnType == "V" ->
+                "$TELECOM_EXTENSION->answer(${CALL_CONTROL}I$EXECUTOR$OUTCOME_RECEIVER)V"
+
+            ref.name == "setActive" &&
+                params == "$EXECUTOR$OUTCOME_RECEIVER" &&
+                ref.returnType == "V" ->
+                "$TELECOM_EXTENSION->setActive($CALL_CONTROL$EXECUTOR$OUTCOME_RECEIVER)V"
+
+            ref.name == "disconnect" &&
+                params == "$DISCONNECT_CAUSE$EXECUTOR$OUTCOME_RECEIVER" &&
+                ref.returnType == "V" ->
+                "$TELECOM_EXTENSION->disconnect($CALL_CONTROL$DISCONNECT_CAUSE$EXECUTOR$OUTCOME_RECEIVER)V"
+
+            ref.name == "requestCallEndpointChange" &&
+                params == "$CALL_ENDPOINT$EXECUTOR$OUTCOME_RECEIVER" &&
+                ref.returnType == "V" ->
+                "$TELECOM_EXTENSION->requestCallEndpointChange($CALL_CONTROL$CALL_ENDPOINT$EXECUTOR$OUTCOME_RECEIVER)V"
+
+            else -> null
+        }
     }
 
     if (ref.definingClass == BLUETOOTH_ADAPTER) {
