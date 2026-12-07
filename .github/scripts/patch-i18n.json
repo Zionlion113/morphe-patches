@@ -101,8 +101,7 @@
   "Removes the VOOM (formerly Timeline) tab from the main bottom navigation.": "移除主底部導覽列的 VOOM（前身為貼文串）分頁。",
   "Removes the Wallet (LINE Pay) tab from the bottom bar.": "移除底部列的錢包（LINE Pay）分頁。",
   "Saves videos as H.264 with AAC sound, so that apps such as WhatsApp can send them. The device converts a video in another format. This makes the save slower and the file larger.": "以 H.264 搭配 AAC 音訊儲存影片，讓 WhatsApp 等應用程式能傳送。若影片為其他格式，裝置會進行轉換，這會使儲存較慢且檔案較大。",
-  "Save as H.264": "儲存為 H.264",
-  "Keeps Bluetooth LE Audio headsets connected during LINE voice and video calls by bridging LINE's Classic HFP / SCO selection onto the active LE Audio headset.": "將 LINE 的傳統藍牙免持（HFP / SCO）切換橋接至使用中的 LE 音訊耳機，無須關閉系統 LE 音訊即可在語音與視訊通話中正常連線。"
+  "Save as H.264": "儲存為 H.264"
  },
  "ja-JP": {
   "Stops Facebook watching for screenshots of ads and reporting which apps you install for ad attribution.": "Facebook が広告のスクリーンショットを監視することと、広告の効果測定のためにインストール済みアプリを報告することを止めます。",
@@ -168,8 +167,7 @@
   "Removes the VOOM (formerly Timeline) tab from the main bottom navigation.": "下部のメインナビゲーションから VOOM(旧タイムライン)タブを削除します。",
   "Removes the Wallet (LINE Pay) tab from the bottom bar.": "下部バーからウォレット(LINE Pay)タブを削除します。",
   "Saves videos as H.264 with AAC sound, so that apps such as WhatsApp can send them. The device converts a video in another format. This makes the save slower and the file larger.": "動画を H.264 と AAC 音声で保存し、WhatsApp などのアプリで送れるようにします。別の形式の動画は端末が変換します。そのため保存は遅くなり、ファイルは大きくなります。",
-  "Save as H.264": "H.264 で保存",
-  "Keeps Bluetooth LE Audio headsets connected during LINE voice and video calls by bridging LINE's Classic HFP / SCO selection onto the active LE Audio headset.": "LINE の従来の HFP / SCO 切り替えを使用中の LE Audio ヘッドセットへ橋渡しし、音声・ビデオ通話中の接続を維持します。"
+  "Save as H.264": "H.264 で保存"
  },
  "th-TH": {
   "Stops Facebook watching for screenshots of ads and reporting which apps you install for ad attribution.": "หยุด Facebook ไม่ให้ตรวจจับภาพหน้าจอของโฆษณา และไม่ให้รายงานว่าคุณติดตั้งแอปอะไรบ้างเพื่อใช้อ้างอิงโฆษณา",
@@ -235,8 +233,7 @@
   "Removes the VOOM (formerly Timeline) tab from the main bottom navigation.": "ลบแท็บ VOOM (เดิมคือไทม์ไลน์) ออกจากแถบนำทางหลักด้านล่าง",
   "Removes the Wallet (LINE Pay) tab from the bottom bar.": "ลบแท็บกระเป๋าเงิน (LINE Pay) ออกจากแถบด้านล่าง",
   "Saves videos as H.264 with AAC sound, so that apps such as WhatsApp can send them. The device converts a video in another format. This makes the save slower and the file larger.": "บันทึกวิดีโอเป็น H.264 พร้อมเสียง AAC เพื่อให้แอปอย่าง WhatsApp ส่งได้ หากวิดีโอเป็นรูปแบบอื่น อุปกรณ์จะแปลงให้ ทำให้การบันทึกช้าลงและไฟล์ใหญ่ขึ้น",
-  "Save as H.264": "บันทึกเป็น H.264",
-  "Keeps Bluetooth LE Audio headsets connected during LINE voice and video calls by bridging LINE's Classic HFP / SCO selection onto the active LE Audio headset.": "เชื่อมการเลือก HFP / SCO แบบเดิมของ LINE เข้ากับหูฟัง LE Audio ที่ใช้งานอยู่ เพื่อให้เชื่อมต่อได้ต่อเนื่องระหว่างโทรเสียงและวิดีโอ"
+  "Save as H.264": "บันทึกเป็น H.264"
  },
  "id-ID": {
   "Stops Facebook watching for screenshots of ads and reporting which apps you install for ad attribution.": "Menghentikan Facebook memantau tangkapan layar iklan dan melaporkan aplikasi apa yang Anda pasang untuk atribusi iklan.",
@@ -302,7 +299,6 @@
   "Removes the VOOM (formerly Timeline) tab from the main bottom navigation.": "Menghapus tab VOOM (dulu Linimasa) dari navigasi bawah utama.",
   "Removes the Wallet (LINE Pay) tab from the bottom bar.": "Menghapus tab Dompet (LINE Pay) dari bilah bawah.",
   "Saves videos as H.264 with AAC sound, so that apps such as WhatsApp can send them. The device converts a video in another format. This makes the save slower and the file larger.": "Menyimpan video sebagai H.264 dengan suara AAC, agar aplikasi seperti WhatsApp dapat mengirimnya. Perangkat mengonversi video dalam format lain. Ini membuat penyimpanan lebih lambat dan file lebih besar.",
-  "Save as H.264": "Simpan sebagai H.264",
-  "Keeps Bluetooth LE Audio headsets connected during LINE voice and video calls by bridging LINE's Classic HFP / SCO selection onto the active LE Audio headset.": "Menjaga headset Bluetooth LE Audio tetap tersambung selama panggilan suara dan video LINE dengan menjembatani pilihan HFP / SCO klasik LINE ke headset LE Audio yang aktif."
+  "Save as H.264": "Simpan sebagai H.264"
  }
 }

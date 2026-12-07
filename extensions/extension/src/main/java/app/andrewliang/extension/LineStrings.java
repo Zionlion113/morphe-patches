@@ -222,16 +222,6 @@ final class LineStrings {
         put("Calls", "通話", "通話",
                 "โทร",
                 "Panggilan");
-        put("Fix LE Audio Bluetooth calls",
-                "LE Audio の Bluetooth 通話を修正",
-                "支援 LE 音訊藍牙通話",
-                "แก้ไขการโทรบลูทูธ LE Audio",
-                "Perbaiki panggilan Bluetooth LE Audio");
-        put("Bridges LINE's Bluetooth switch onto LE Audio headsets so you do not need to turn off LE Audio in system settings.",
-                "LINE の Bluetooth 切り替えを LE Audio ヘッドセットへ橋渡しし、端末設定の LE Audio をオンのまま使えます。",
-                "將 LINE 的藍牙切換橋接至 LE 音訊耳機，無須關閉系統的「LE 音訊」即可正常通話不斷線。",
-                "เชื่อมการสลับบลูทูธของ LINE เข้ากับหูฟัง LE Audio โดยไม่ต้องปิด LE Audio ในการตั้งค่าระบบ",
-                "Menjembatani pengalihan Bluetooth LINE ke headset LE Audio tanpa perlu mematikan LE Audio di pengaturan sistem.");
         put("Auto-record calls", "通話を自動で録音・録画", "自動錄製通話",
                 "บันทึกการโทรอัตโนมัติ",
                 "Rekam panggilan otomatis");
