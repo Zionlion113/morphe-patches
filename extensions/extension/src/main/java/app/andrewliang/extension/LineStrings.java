@@ -222,6 +222,16 @@ final class LineStrings {
         put("Calls", "通話", "通話",
                 "โทร",
                 "Panggilan");
+        put("Block smartwatch call audio",
+                "スマートウォッチの通話音声をブロック",
+                "關閉手錶通話音訊通道",
+                "บล็อกเสียงโทรบนสมาร์ทวอทช์",
+                "Blokir audio panggilan smartwatch");
+        put("Stops LINE calls from sending audio to a connected smartwatch, so calls stay on your earbuds or phone.",
+                "接続中のスマートウォッチに LINE 通話の音声が切り替わらないようにし、イヤホンまたは端末での通話を維持します。",
+                "阻止 LINE 通話將音訊切到已連線的智慧手錶，讓通話維持在耳機或手機上。",
+                "หยุดไม่ให้สายโทร LINE ส่งเสียงไปยังสมาร์ทวอทช์ที่เชื่อมต่อ เพื่อให้เสียงอยู่บนหูฟังหรือโทรศัพท์ของคุณ",
+                "Mencegah panggilan LINE mengirim audio ke smartwatch yang terhubung, sehingga panggilan tetap di earbud atau ponsel Anda.");
         put("Auto-record calls", "通話を自動で録音・録画", "自動錄製通話",
                 "บันทึกการโทรอัตโนมัติ",
                 "Rekam panggilan otomatis");
