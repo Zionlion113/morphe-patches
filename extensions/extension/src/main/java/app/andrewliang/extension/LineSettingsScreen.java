@@ -182,7 +182,8 @@ final class LineSettingsScreen {
                 || LineSettings.hideAttachToolsIncluded() || LineSettings.hideChatTipsIncluded()
                 || LineSettings.hideLineAiImageEditIncluded() || LineSettings.hideAgentIIncluded();
         boolean calls = LineSettings.autoRecordCallsIncluded() || LineSettings.silentCallRecordingIncluded()
-                || LineSettings.saveCallRecordingsToDeviceIncluded() || LineSettings.removeCallRecordingLimitIncluded();
+                || LineSettings.saveCallRecordingsToDeviceIncluded() || LineSettings.removeCallRecordingLimitIncluded()
+                || LineSettings.blockWatchCallsIncluded();
         boolean premium = LineSettings.disablePremiumIncluded() || LineSettings.unlockAppIconsIncluded();
 
         if (!chats && !general && !tabs && !buttons && !calls && !premium) {
@@ -403,6 +404,12 @@ final class LineSettingsScreen {
 
         if (calls) {
             content.addView(section(activity, t("Calls", "通話")));
+            if (LineSettings.blockWatchCallsIncluded()) {
+                content.addView(toggle(activity, LineSettings.BLOCK_WATCH_CALLS,
+                        "Block smartwatch call audio",
+                        "Stops LINE calls from sending audio to a connected smartwatch, so calls stay on your earbuds or phone.",
+                        null));
+            }
             if (LineSettings.autoRecordCallsIncluded()) {
                 content.addView(toggle(activity, LineSettings.AUTO_RECORD_CALLS,
                         t("Auto-record calls", "自動錄製通話"),

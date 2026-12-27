@@ -1,11 +1,14 @@
 # LINE calls
 
-Call recording and call ringtones. See [README.md](README.md) for the other LINE docs.
+Call recording, smartwatch audio blocking, and call ringtones. See [README.md](README.md) for the other LINE docs.
 
 ## Call recording & the "[Call]" patches
 
-Four patches, all on by default, each with its own switch:
+Five patches, all on by default, each with its own switch:
 
+- **`[Call] Block smartwatch call audio`** (switch `blockWatchCalls`): stops LINE voice and video
+  calls from sending audio to a connected smartwatch, so calls stay on your earbuds or phone. See
+  [Smartwatch call audio](#smartwatch-call-audio).
 - **`[Call] Auto-record calls`** (switch `autoRecordCalls`): starts recording when a 1-to-1 call
   connects.
 - **`[Call] Record calls without notifying`** (switch `silentCallRecording`): records without the
@@ -403,3 +406,44 @@ return `null` on failure so LINE keeps its own tone. Stock OEM ringtones
 | prefs & files | `cf7.m` / `cf7.p` / `cf7.k`; legacy `qe7.a`; server sync `ge7.c` |
 | player | `xx.c.b()`; sources `xx.b` / `xx.g`; call param `oy.d`; adapter `hg7.j` |
 | **stable anchors** | `com.linecorp.voip2.access.connect.VoIPFreeCallIncomingConnectInfo` / `…VoIPOaCallIncomingConnectInfo` — **not** obfuscated |
+
+---
+
+## Smartwatch call audio
+
+When a smartwatch with hands-free support (such as Pixel Watch) connects alongside Bluetooth
+earbuds, stock LINE sends voice and video call audio to the watch. Three call paths cause this:
+
+1. Jetpack Telecom (`ep7/b.c` in 26.19.0, Android 15 and later): LINE has one `BLUETOOTH` route
+   value (`com.linecorp.andromeda.audio.h.BLUETOOTH`) and no device picker. `ep7/b.c` picks the
+   first `TYPE_BLUETOOTH` endpoint (`w7/d`) in the list. Pre-call discovery
+   (`x7/b.onServiceConnected`) reads `BluetoothProfile.getConnectedDevices()` through
+   `invoke-interface` for `HEADSET` (`1`), `LE_AUDIO` (`22`) and `HEARING_AID` (`21`).
+   `TelecomManager.addCall` (`w7/f.a`) also reports all Bluetooth endpoints through
+   `onAvailableCallEndpointsChanged`. When the watch sorts first, `ep7/m` requests the watch
+   endpoint on `CallControl`.
+2. Andromeda `AudioManager` (`com.linecorp.andromeda.audio.o`): `o.l` lists `{7, 26}`, which puts
+   Classic Bluetooth SCO (`7`) ahead of LE Audio (`26`). When a watch exposes SCO (`7`) and earbuds
+   use LE Audio (`26`), `o.a(o.l)` selects the watch.
+3. Self-managed `ConnectionService` (`VoIPConnectionService` and `dp7/a`, Android 14): `dp7/a`
+   extends `android.telecom.Connection` and accepts watch routes from Telecom.
+
+### How `[Call] Block smartwatch call audio` works
+
+`BlockWatchCallsPatch` matches only Android framework methods (`TelecomManager`, `CallControl`,
+`Connection`, `CallAudioState`, `BluetoothProfile`, `BluetoothHeadset`, `BluetoothAdapter` and
+`AudioManager`). None of these anchors drift across LINE updates.
+
+- `WatchCallBlocker` detects smartwatches from `BluetoothClass.Device.Major.WEARABLE`,
+  `WEARABLE_WRIST_WATCH` and watch name keywords. It caches bonded watch names, aliases and MAC
+  addresses. It removes watch entries from `BluetoothProfile.getConnectedDevices()`,
+  `AudioManager.getDevices()`, `AudioManager.getAvailableCommunicationDevices()` and
+  `AudioDeviceCallback`. Non-watch earbuds stay unchanged.
+- `WatchTelecomBridge` loads only on Android 14 and later. It wraps `TelecomManager.addCall`,
+  removes watch `CallEndpoint` items from `onAvailableCallEndpointsChanged`, and drops watch
+  `onCallEndpointChanged` events. When Telecom routes a call to a watch, including after
+  `CallControl.answer` or `CallControl.setActive`, it calls `CallControl.requestCallEndpointChange`
+  to move audio to connected earbuds or to the phone.
+- Each `android.telecom.Connection` subclass (`dp7/a`, `x7/g0`) calls
+  `WatchCallBlocker.onConnectionAudioStateChanged` in `onCallAudioStateChanged` to move
+  `ConnectionService` calls off a watch route.
