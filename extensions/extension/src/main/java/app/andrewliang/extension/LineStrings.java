@@ -7,8 +7,9 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The Japanese, Traditional Chinese, Thai and Indonesian text of {@link LineSettingsScreen}, keyed
- * by the English text. The words follow LINE's own ja, zh-rTW, th and in strings.
+ * The Japanese, Traditional Chinese, Thai and Indonesian text of {@link LineSettingsScreen} and of
+ * the {@link MicrogRe} messages, keyed by the English text. The settings words follow LINE's own
+ * ja, zh-rTW, th and in strings.
  *
  * <p>The language is the locale of the Activity. LINE applies its own Language setting to that
  * locale, so the screen follows LINE and not only the phone. Any other language, and any text
@@ -56,6 +57,18 @@ final class LineStrings {
                 "ไม่มีแพตช์ในบิลด์นี้ที่มีสวิตช์",
                 "Tidak ada patch di build ini yang punya sakelar.");
 
+        put(MicrogRe.NOT_INSTALLED,
+                "MicroG-RE がインストールされていません。",
+                "尚未安裝 MicroG-RE。",
+                "ยังไม่ได้ติดตั้ง MicroG-RE",
+                "MicroG-RE belum terpasang.");
+
+        put(MicrogRe.NOT_TRUSTED,
+                "この MicroG-RE は信頼できません。GitHub から公式リリースをインストールしてください。",
+                "無法信任這個 MicroG-RE。請從 GitHub 安裝官方版本。",
+                "MicroG-RE นี้ไม่น่าเชื่อถือ ติดตั้งรุ่นทางการจาก GitHub",
+                "MicroG-RE ini tidak tepercaya. Pasang rilis resminya dari GitHub.");
+
         put("Chats", "トーク", "聊天",
                 "แชท",
                 "Obrolan");
@@ -83,6 +96,23 @@ final class LineStrings {
                 "在群組訊息的長按選單中加入「已讀」。",
                 "เพิ่ม \"อ่านแล้ว\" ในเมนูที่แสดงเมื่อแตะค้างที่ข้อความในกลุ่ม",
                 "Menambahkan \"Dibaca oleh\" ke menu ketuk dan tahan pada pesan di grup.");
+        put("Show recent messages in notifications", "通知に最近のメッセージを表示",
+                "在通知中顯示最近的訊息",
+                "แสดงข้อความล่าสุดในการแจ้งเตือน",
+                "Tampilkan pesan terbaru di pemberitahuan");
+        put("Shows the last messages of a chat in its notification, with the sender of each.",
+                "トークの最近のメッセージを、送信者の名前と一緒に通知に表示します。",
+                "在通知中顯示該聊天室最近的訊息和各則訊息的傳送者。",
+                "แสดงข้อความล่าสุดของแชทในการแจ้งเตือน พร้อมชื่อผู้ส่งของแต่ละข้อความ",
+                "Menampilkan pesan terakhir obrolan di pemberitahuannya, beserta pengirim setiap pesan.");
+        put("Show stickers in notifications", "通知にスタンプを表示", "在通知中顯示貼圖",
+                "แสดงสติกเกอร์ในการแจ้งเตือน",
+                "Tampilkan stiker di pemberitahuan");
+        put("Needs the switch above. Downloads the picture of each sticker from LINE.",
+                "上のスイッチをオンにする必要があります。スタンプの画像を LINE からダウンロードします。",
+                "需開啟上方的開關。會從 LINE 下載每張貼圖的圖片。",
+                "ต้องเปิดสวิตช์ด้านบน ดาวน์โหลดรูปของสติกเกอร์แต่ละตัวจาก LINE",
+                "Perlu sakelar di atas aktif. Mengunduh gambar setiap stiker dari LINE.");
         // The "Read by" menu cell and the title of its list (GroupReaders).
         put("Read by", "既読", "已讀", "อ่านแล้ว", "Dibaca oleh");
 
@@ -181,14 +211,6 @@ final class LineStrings {
                 "用裝置的預設瀏覽器開啟網頁連結，而不是 LINE 的瀏覽器。",
                 "เปิดลิงก์เว็บในเบราว์เซอร์เริ่มต้นของคุณ แทนเบราว์เซอร์ของ LINE",
                 "Membuka tautan web di browser default Anda, bukan di browser LINE.");
-        put("Disable VOOM", "VOOM を無効にする", "停用 VOOM",
-                "ปิดใช้งาน VOOM",
-                "Nonaktifkan VOOM");
-        put("VOOM links, shares and notifications do nothing.",
-                "VOOM のリンク、シェア、通知をタップしても何も起きません。",
-                "VOOM 的連結、分享和通知不會有任何動作。",
-                "ลิงก์ การแชร์ และการแจ้งเตือนของ VOOM จะไม่ทำงาน",
-                "Tautan, bagikan, dan pemberitahuan VOOM tidak melakukan apa pun.");
         put("Close LINE", "LINE を終了", "關閉 LINE",
                 "ปิด LINE",
                 "Tutup LINE");
@@ -218,6 +240,20 @@ final class LineStrings {
                 "阻止 LINE 傳送使用資料，例如你開啟的畫面和點擊的按鈕。",
                 "หยุดไม่ให้ LINE ส่งข้อมูลการใช้งาน เช่น หน้าจอที่คุณเปิดและปุ่มที่คุณแตะ",
                 "Mencegah LINE mengirim data penggunaan, seperti layar yang Anda buka dan tombol yang Anda ketuk.");
+
+        put("Open LINE again to apply your MicroG-RE change.",
+                "LINE をもう一度開くと、MicroG-RE の変更が反映されます。",
+                "重新開啟 LINE 後，MicroG-RE 的變更才會生效。",
+                "เปิด LINE อีกครั้งเพื่อใช้การเปลี่ยนแปลง MicroG-RE",
+                "Buka LINE lagi untuk menerapkan perubahan MicroG-RE.");
+        put("Check MicroG-RE certificate", "MicroG-RE の証明書を確認", "檢查 MicroG-RE 憑證",
+                "ตรวจสอบใบรับรองของ MicroG-RE",
+                "Periksa sertifikat MicroG-RE");
+        put("Uses MicroG-RE only when it is the official release. Turn this off only if LINE says that the official release is not trusted.",
+                "公式リリースの MicroG-RE だけを使います。公式リリースが信頼できないと表示されるときだけ、オフにしてください。",
+                "只在 MicroG-RE 是官方版本時使用。只有在 LINE 顯示官方版本無法信任時，才關閉這個選項。",
+                "ใช้ MicroG-RE เฉพาะเมื่อเป็นรุ่นทางการ ปิดตัวเลือกนี้เฉพาะเมื่อ LINE แจ้งว่ารุ่นทางการไม่น่าเชื่อถือ",
+                "Hanya memakai MicroG-RE jika itu rilis resmi. Matikan ini hanya jika LINE mengatakan rilis resmi tidak tepercaya.");
 
         put("Calls", "通話", "通話",
                 "โทร",
@@ -277,9 +313,9 @@ final class LineStrings {
         put("Hide Shopping tab", "ショッピングタブを非表示", "隱藏購物分頁",
                 "ซ่อนแท็บ Shopping",
                 "Sembunyikan tab Shopping");
-        put("Hide VOOM tab", "VOOM タブを非表示", "隱藏 VOOM 分頁",
-                "ซ่อนแท็บ VOOM",
-                "Sembunyikan tab VOOM");
+        put("Hide OpenChat tab", "オープンチャットタブを非表示", "隱藏社群分頁",
+                "ซ่อนแท็บโอเพนแชท",
+                "Sembunyikan tab OpenChat");
         put("Hide Wallet tab", "ウォレットタブを非表示", "隱藏錢包分頁",
                 "ซ่อนแท็บ Wallet",
                 "Sembunyikan tab Wallet");

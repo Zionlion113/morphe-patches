@@ -2,11 +2,11 @@
 
 [English](README.md) | 繁體中文 | [日本語](README.ja-JP.md) | [ไทย](README.th-TH.md) | [Bahasa Indonesia](README.id-ID.md)
 
-適用於 LINE 和 Facebook 的 Morphe 修補程式。
+適用於 LINE 的 Morphe 修補程式。
 
 ## ❓ 關於
 
-這是一套適用於 [LINE](https://line.me)（`jp.naver.line.android`）和 Facebook（`com.facebook.katana`）的
+這是一套適用於 [LINE](https://line.me)（`jp.naver.line.android`）的
 [Morphe](https://github.com/MorpheApp) 修補程式。請使用 Morphe CLI 或
 Morphe Manager 套用，產生修改過的 APK。
 
@@ -21,38 +21,23 @@ Morphe Manager 套用，產生修改過的 APK。
 修補程式的說明由程式自動產生並翻譯。修補程式的名稱維持英文。
 
 <!-- PATCHES_START EXPANDED -->
-> **[v4.2.0](https://github.com/andrewliang25/morphe-patches/releases/tag/v4.2.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;共 62 個修補
+> **[v5.1.0](https://github.com/andrewliang25/morphe-patches/releases/tag/v5.1.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;共 47 個修補
 <details open>
-<summary>📦 Facebook&nbsp;&nbsp;•&nbsp;&nbsp;20 個修補</summary>
+<summary>📦 ProCCD&nbsp;&nbsp;•&nbsp;&nbsp;5 個修補</summary>
 <br>
 
 **🎯 支援版本:**
 
-| 577.0.0.50.72 |
+| 5.5.0 |
 | :---: |
 
 | 💊&nbsp;修補 | 📜&nbsp;說明 | ⚙️&nbsp;選項 |
 |----------|----------------|-----------|
-| [[Ad] Block ad telemetry](#ad-block-ad-telemetry) | 停止 Facebook 偵測廣告截圖，以及為了廣告歸因而回報你安裝了哪些應用程式。 |  |
-| [[Ad] Block background ad prefetch](#ad-block-background-ad-prefetch) | 停止 Facebook 在背景下載廣告及其廣告模型，可節省流量、電量與儲存空間。 |  |
-| [[Ad] Disable Audience Network](#ad-disable-audience-network) | 停止 Facebook 向其他應用程式投放廣告。那些應用程式會改為顯示自己的廣告或不顯示廣告，獎勵廣告可能失敗。 |  |
-| [[Feed] Block feed auto refresh](#feed-block-feed-auto-refresh) | 回到 Facebook 時保留你在動態消息中的位置。下拉即可重新整理動態。 |  |
-| [[Feed] Hide page suggestions and promo cards](#feed-hide-page-suggestions-and-promo-cards) | 移除 Facebook 加入動態的項目，例如「你可能會喜歡的粉絲專頁」、推廣卡片與問卷。「為你推薦」貼文會保留。 |  |
-| [[Feed] Hide post prompts](#feed-hide-post-prompts) | 移除 Facebook 在貼文內加入的提示，例如「你對這則貼文感興趣嗎？」。 |  |
-| [[Feed] Hide sponsored posts](#feed-hide-sponsored-posts) | 移除動態消息中的贊助貼文，且不留空白。 |  |
-| [[Fix] Restore screens on re-signed builds](#fix-restore-screens-on-re-signed-builds) | 在重新簽署的版本上，讓個人檔案與部分「設定」頁面可再次開啟。Root Mount 安裝不需要此修補。 |  |
-| [[General] AMOLED black theme](#general-amoled-black-theme) | 讓 Facebook 的深色模式變成純黑而非深灰。請先在 Facebook 開啟深色模式。可在「Andrew's Patch Setting」中關閉。 |  |
-| [[General] Andrew's Patch Setting](#general-andrew-s-patch-setting) | 在 Facebook 選單頂部新增「Andrew's Patch Setting」。你可以在此開關部分修補，無需重新修補，也能查看感謝名單與授權。 |  |
-| [[General] Hide affiliate product links](#general-hide-affiliate-product-links) | 移除 Reels、動態貼文與留言中的聯盟行銷商品卡片。「符合佣金資格」標籤會保留。 |  |
-| [[General] Open links in external browser](#general-open-links-in-external-browser) | 用預設瀏覽器開啟網頁連結，而不是 Facebook 內建瀏覽器。Facebook 頁面仍在應用程式內開啟。 |  |
-| [[Reels] Download any reel](#reels-download-any-reel) | 在每則 Reel 旁新增下載按鈕。影片以播放器串流的最高畫質儲存。 | • 儲存為 H.264 |
-| [[Reels] Hide interest prompts](#reels-hide-interest-prompts) | 移除 Reels 中的「你對這則 Reel 感興趣嗎？」提示。 |  |
-| [[Reels] Hide sponsored reels](#reels-hide-sponsored-reels) | 移除 Reels 與 Watch 中的廣告，包括 Reel 上的商品橫幅與影片內的廣告。 |  |
-| [[Reels] Picture-in-picture](#reels-picture-in-picture) | 從 Reels 分頁離開 Facebook 時，讓 Reel 繼續在小視窗播放。只有直式 Reels 會有小視窗。需要 Android 12 或更新版本。 |  |
-| [[Stories] Disable auto advance](#stories-disable-auto-advance) | 讓每則限時動態停留在畫面上，直到你點擊或滑動到下一則。 |  |
-| [[Stories] Download any story](#stories-download-any-story) | 在任何限時動態的選單中新增「儲存」，包括含音樂的限時動態。影片以播放器串流的最高畫質儲存。 | • 儲存為 H.264 |
-| [[Stories] Hide sponsored stories](#stories-hide-sponsored-stories) | 移除限時動態檢視器中的廣告卡片，滑動時只會看到他人發布的限時動態。 |  |
-| [[Stories] View stories anonymously](#stories-view-stories-anonymously) | 阻止 Facebook 告知伺服器你看過哪些限時動態，因此你不會出現在觀看者名單中。你看過的限時動態在此裝置上仍顯示為已看過。 |  |
+| [Bypass signature check](#bypass-signature-check) | 防止 App 在重新簽署（獨立安裝）的版本啟動時自動關閉。使用 Root Mount（模組）安裝時請關閉此項，因為它保留原始簽章。 |  |
+| [Bypass unofficial check](#bypass-unofficial-check) | 阻止 App 在程式碼被修改時顯示「非官方版本」警告。此檢查在重新簽署（獨立）安裝與 Root Mount（模組）安裝上皆會執行。 |  |
+| [Disable telemetry](#disable-telemetry) | 停止傳送使用事件、當機報告、裝置資訊與搜尋文字。下載、購買與 AI 功能照常運作。 |  |
+| [Remove ads](#remove-ads) | 移除橫幅廣告與全螢幕廣告。廣告 SDK 不會啟動。 |  |
+| [Unlock premium](#unlock-premium) | 解鎖進階功能，不需要應用程式內購買。 |  |
 
 </details>
 
@@ -62,8 +47,8 @@ Morphe Manager 套用，產生修改過的 APK。
 
 **🎯 支援版本:**
 
-| 26.16.0 | 26.17.1 | 26.18.2 | 26.19.0 |
-| :---: | :---: | :---: | :---: |
+| 26.19.0 | 26.19.2 | 26.20.0 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;修補 | 📜&nbsp;說明 | ⚙️&nbsp;選項 |
 |----------|----------------|-----------|
@@ -83,6 +68,7 @@ Morphe Manager 套用，產生修改過的 APK。
 | [[Chat] Hide tips under messages](#chat-hide-tips-under-messages) | 隱藏部分訊息（例如收到的影片）下方的「CHECK」提示。 |  |
 | [[Chat] Keep chats unread](#chat-keep-chats-unread) | 開啟聊天室時，LINE 不會將其標示為已讀，也不會傳送已讀回條。「標示為已讀」仍可使用。 |  |
 | [[Chat] Keep unsent messages](#chat-keep-unsent-messages) | 保留他人在 1對1 與群組聊天中收回的訊息，並在時間旁顯示紅色「已收回」標籤。不含 OpenChat。 |  |
+| [[Chat] Show recent messages in notifications](#chat-show-recent-messages-in-notifications) | 聊天室的通知會顯示最近 8 則訊息，群組中也會在群組頭貼下方顯示每則訊息的傳送者。LINE 原本只顯示最新一則。貼圖會顯示為圖片。通知上的按鈕會保留。通話與其他通知不變。 |  |
 | [[Chat] Show who read messages](#chat-show-who-read-messages) | 在群組訊息的長按選單中新增「已讀者」，列出已讀該訊息的成員。 |  |
 | [[Fix] Restore Google login via MicroG-RE](#fix-restore-google-login-via-microg-re) | 在重新簽署的版本上，透過 MicroG-RE 讓「使用 Google 繼續」可用。Root Mount 不需要此修補。 |  |
 | [[Fix] Restore biometric login](#fix-restore-biometric-login) | 在重新簽署的版本上，可再次綁定生物辨識登入。Root Mount 安裝不需要此修補。 |  |
@@ -92,7 +78,6 @@ Morphe Manager 套用，產生修改過的 APK。
 | [[General] Andrew's Patch Setting](#general-andrew-s-patch-setting) | 在 LINE「設定」中、「個人檔案」下方新增「Andrew's Patch Setting」。你可以在此開關部分修補，無需重新修補，也能查看感謝名單與授權。 |  |
 | [[General] Block analytics](#general-block-analytics) | 阻止 LINE 向分析服務傳送使用事件，例如你開啟的畫面與點擊的按鈕。當機報告不變。 |  |
 | [[General] Custom font](#general-custom-font) | 在 LINE 的字型頁面新增按鈕，可使用裝置上的字型檔。此頁面之後不再從伺服器載入 LINE 的字型清單。 |  |
-| [[General] Disable VOOM](#general-disable-voom) | VOOM 的深層連結、分享與通知都不會有作用。若開啟獨立的 VOOM 動態，它會關閉。訊息與其他分頁不受影響。 |  |
 | [[General] Enable themes on sub devices](#general-enable-themes-on-sub-devices) | 讓子裝置（登入同一帳號的平板或第二支手機）可使用佈景主題，以及深色模式下的黑色主題。並隱藏該處的佈景主題商店按鈕，因為 LINE 不會在子裝置上開啟商店。 |  |
 | [[General] Hide Agent i buttons](#general-hide-agent-i-buttons) | 移除主頁標題列、搜尋列、錢包分頁標題列與「設定」中的 Agent i，並永久隱藏聊天中的 Agent i（連同「+」選單中的「在聊天中顯示 Agent i」開關）。 |  |
 | [[General] Hide LINE AI image editing](#general-hide-line-ai-image-editing) | 移除 LINE AI 圖片編輯按鈕：訊息長按選單中的「AI 編輯」、圖片訊息旁的按鈕，以及聊天、相簿、記事與大頭貼檢視器中的按鈕。一般相片編輯器會保留。 |  |
@@ -106,8 +91,8 @@ Morphe Manager 套用，產生修改過的 APK。
 | [[Premium] Hide premium unsend upsells](#premium-hide-premium-unsend-upsells) | 移除「停用 LINE Premium」所遺留的 Premium 收回訊息推銷。一般收回訊息仍可使用。 |  |
 | [[Premium] Unlock app icons](#premium-unlock-app-icons) | 讓你使用所有應用程式圖示，包括 Premium 與舊的合作圖示。即使開啟「停用 LINE Premium」，「設定」中仍會保留應用程式圖示頁面。 |  |
 | [[Tab] Hide LINE TODAY tab](#tab-hide-line-today-tab) | 移除底部列的 LINE TODAY（新聞）分頁。 |  |
+| [[Tab] Hide OpenChat tab](#tab-hide-openchat-tab) | 移除底部列的社群分頁。 |  |
 | [[Tab] Hide Shopping tab](#tab-hide-shopping-tab) | 移除底部列的購物分頁，包括台灣的逛逛。 |  |
-| [[Tab] Hide VOOM tab](#tab-hide-voom-tab) | 移除主底部導覽列的 VOOM（前身為貼文串）分頁。 |  |
 | [[Tab] Hide Wallet tab](#tab-hide-wallet-tab) | 移除底部列的錢包（LINE Pay）分頁。 |  |
 
 </details>
@@ -123,9 +108,17 @@ Morphe Manager 套用，產生修改過的 APK。
 #### 在應用程式內調整修補程式
 
 套用「[General] Andrew's Patch Setting」修補程式後，大部分修補程式都可以直接開啟或關閉，不必重新修補。在 LINE 中，開啟**設定**，再點**個人檔案**下方的
-**Andrew's Patch Setting**。在 Facebook 中，開啟**選單**（☰），再點最上方的 **Andrew's Patch Setting**。
+**Andrew's Patch Setting**。
 
 部分變更會在應用程式重新啟動後才生效，畫面上會出現重新啟動的按鈕。建置時沒有加入的修補程式不會出現開關。
+
+## 🗄️ 已停止維護的修補程式
+
+本組合已不再包含下列修補程式。如要修補它們支援過的應用程式版本，請使用最後一個包含它們的版本。
+
+| 應用程式 | 最後版本 | 最後支援的應用程式版本 | 後繼專案 |
+|---|---|---|---|
+| Facebook | [v4.5.0](https://github.com/andrewliang25/morphe-patches/releases/tag/v4.5.0) | 577.0.0.50.72 | [SysAdminDoc/HushFacebook](https://github.com/SysAdminDoc/HushFacebook)：更新、新版 Facebook 的支援和新功能 |
 
 ## 🛠️ 建置
 
@@ -152,22 +145,21 @@ Morphe Manager 套用，產生修改過的 APK。
 
 **替代方法：**改用 **Root Mount** 安裝，或用電話號碼和密碼、QR 碼登入。
 
-### Facebook：無法安裝其他 Meta 應用程式（重新簽署的版本）
+### LINE：Google 登入、聊天備份和地圖需要官方的 MicroG-RE
 
-**狀況：**安裝已修補的 **Facebook** 後，**Facebook Lite** 和 **Messenger** 會因
-`INSTALL_FAILED_DUPLICATE_PERMISSION` 無法安裝。
+**狀況：**如果其他應用程式使用 MicroG-RE 的套件名稱（`app.revanced.android.gms`），例如舊的 ReVanced GmsCore，
+「Restore Google login」、「Restore chat backup sign-in」和「Restore location maps」不會有作用。
 
-**原因：**Meta 的應用程式使用相同的權限名稱，Android 只允許簽署相同的應用程式共用。已修補的版本經過重新簽署。
-[patched-apps](https://github.com/andrewliang25/patched-apps#meta-app-clones-duplicate-permission-conflict) 也有相同的衝突。
+**原因：**這些修補程式會把 Google 權杖送給 MicroG-RE，地圖也會在 LINE 裡執行它的程式碼。所以只有簽署憑證和官方版本相同時才會使用它。
 
-**替代方法：**用 Root 掛載安裝，或兩個應用程式只保留其中一個。
+**替代方法：**從 MicroG-RE 的[官方版本](https://github.com/MorpheApp/MicroG-RE/releases)安裝。
+如果 LINE 顯示官方版本無法信任，請在 **Andrew's Patch Setting** 中關閉 **檢查 MicroG-RE 憑證**。請只在已安裝官方版本時這樣做。
 
 ## 🙏 特別感謝
 
 - [@f870103](https://github.com/f870103) — 借出 LINE 帳號供測試，並找到 LINE Pay 應用程式的轉址網址。
-- [@uta-a](https://github.com/uta-a) — Google 登入修正、「Hide Agent i buttons」中部分 Agent i 項目，以及「Show who read messages」的構想來自 [linimal](https://github.com/uta-a/linimal)。
-- [@SapitoSucio](https://github.com/SapitoSucio) — 這裡的部分功能與實作構想來自 [FroggoMorphePatches](https://github.com/SapitoSucio/FroggoMorphePatches)。
-- [@SysAdminDoc](https://github.com/SysAdminDoc) — 在 [Hushfacebook](https://github.com/SysAdminDoc/Hushfacebook) 中發現部分限時動態和 Reels 下載後沒有聲音。
+- [@uta-a](https://github.com/uta-a) — Google 登入修正、官方 MicroG-RE 憑證檢查、「Hide Agent i buttons」中部分 Agent i 項目，以及「Show who read messages」的構想來自 [linimal](https://github.com/uta-a/linimal)。
+- [@Sidepeekapp](https://github.com/Sidepeekapp) — 「Show recent messages in notifications」改寫自 [Sidepeek](https://github.com/Sidepeekapp/Sidepeek)（GPL-3.0）。
 
 ## ⭐ Star 歷史
 

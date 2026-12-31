@@ -8,8 +8,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -33,11 +35,12 @@ public final class LineSettings {
     static final String KEEP_CHATS_UNREAD = "keep_chats_unread";
     static final String KEEP_UNSENT_MESSAGES = "keep_unsent_messages";
     static final String SHOW_READERS = "show_readers";
+    static final String GROUP_NOTIFICATIONS = "group_notifications";
+    static final String NOTIFICATION_STICKERS = "notification_stickers";
     static final String EXTERNAL_BROWSER = "external_browser";
-    static final String DISABLE_VOOM = "disable_voom";
     static final String HIDE_TODAY_TAB = "hide_today_tab";
     static final String HIDE_SHOPPING_TAB = "hide_shopping_tab";
-    static final String HIDE_VOOM_TAB = "hide_voom_tab";
+    static final String HIDE_OPENCHAT_TAB = "hide_openchat_tab";
     static final String HIDE_WALLET_TAB = "hide_wallet_tab";
     static final String HIDE_AI_FRIENDS = "hide_ai_friends";
     static final String HIDE_COMMUNITY_BUTTON = "hide_community_button";
@@ -87,6 +90,7 @@ public final class LineSettings {
     static final String DISABLE_PREMIUM = "disable_premium";
     static final String UNLOCK_APP_ICONS = "unlock_app_icons";
     static final String BLOCK_ANALYTICS = "block_analytics";
+    static final String CHECK_MICROG_CERT = "check_microg_cert";
 
     /** The resource name of the row title. The settings patch adds it to strings.xml. */
     private static final String TITLE_RESOURCE = "andrew_patch_settings";
@@ -111,12 +115,16 @@ public final class LineSettings {
         return isOn(SHOW_READERS);
     }
 
-    public static boolean externalBrowser() {
-        return isOn(EXTERNAL_BROWSER);
+    public static boolean groupNotifications() {
+        return isOn(GROUP_NOTIFICATIONS);
     }
 
-    public static boolean disableVoom() {
-        return isOn(DISABLE_VOOM);
+    public static boolean notificationStickers() {
+        return isOn(NOTIFICATION_STICKERS);
+    }
+
+    public static boolean externalBrowser() {
+        return isOn(EXTERNAL_BROWSER);
     }
 
     public static boolean hideTodayTab() {
@@ -127,8 +135,8 @@ public final class LineSettings {
         return isOn(HIDE_SHOPPING_TAB);
     }
 
-    public static boolean hideVoomTab() {
-        return isOn(HIDE_VOOM_TAB);
+    public static boolean hideOpenChatTab() {
+        return isOn(HIDE_OPENCHAT_TAB);
     }
 
     public static boolean hideWalletTab() {
@@ -157,6 +165,22 @@ public final class LineSettings {
 
     public static boolean hideTransfer() {
         return isOn(HIDE_TRANSFER);
+    }
+
+    /**
+     * Removes the hidden tiles from the set of "+" attach-menu tile types. LINE shows a built-in
+     * tile only if its type is in this set. The types are enum constants, and their names are not
+     * obfuscated. Called by the patch.
+     */
+    public static void hideAttachTiles(Set<?> types) {
+        for (Iterator<?> it = types.iterator(); it.hasNext(); ) {
+            String name = ((Enum<?>) it.next()).name();
+            if (("GIFT".equals(name) && hideGiftIncluded() && hideGift())
+                    || ("PAY".equals(name) && hideTransferIncluded() && hideTransfer())
+                    || ("CALENDAR".equals(name) && hideCalendarIncluded() && hideCalendar())) {
+                it.remove();
+            }
+        }
     }
 
     public static boolean hideAttachTools() {
@@ -373,6 +397,10 @@ public final class LineSettings {
         return available || unlockAppIcons();
     }
 
+    public static boolean checkMicrogCert() {
+        return isOn(CHECK_MICROG_CERT);
+    }
+
     public static boolean blockAnalytics() {
         return isOn(BLOCK_ANALYTICS);
     }
@@ -386,6 +414,10 @@ public final class LineSettings {
 
     public static boolean hideCalendar(boolean shown) {
         return shown && !hideCalendar();
+    }
+
+    public static boolean hideCommunityButton(boolean shown) {
+        return shown && !hideCommunityButton();
     }
 
     public static boolean hideEvents(boolean shown) {
@@ -467,11 +499,11 @@ public final class LineSettings {
         return false;
     }
 
-    static boolean externalBrowserIncluded() {
+    static boolean groupNotificationsIncluded() {
         return false;
     }
 
-    static boolean disableVoomIncluded() {
+    static boolean externalBrowserIncluded() {
         return false;
     }
 
@@ -483,7 +515,7 @@ public final class LineSettings {
         return false;
     }
 
-    static boolean hideVoomTabIncluded() {
+    static boolean hideOpenChatTabIncluded() {
         return false;
     }
 
@@ -588,6 +620,10 @@ public final class LineSettings {
     }
 
     static boolean blockAnalyticsIncluded() {
+        return false;
+    }
+
+    static boolean checkMicrogCertIncluded() {
         return false;
     }
 
