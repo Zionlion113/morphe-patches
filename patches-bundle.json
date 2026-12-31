@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-31T18:59:53",
+  "description": "## [3.13.0-dev.51](https://github.com/Zionlion113/morphe-patches/tree/dev)\n\n### \u2b06\ufe0f Updated App Support\n\n* **LINE:** sync upstream v5.1.0 with LINE 26.19.2 and 26.20.0 support (#33)\n\n### \u2728 Features\n\n* **LINE - Hide OpenChat tab:** remove the OpenChat tab from the bottom bar\n* **LINE - Show recent messages in notifications:** show the last messages of a chat in its notification\n* **LINE:** check official MicroG-RE certificate with a toggle in settings\n\n### \ud83d\udc1b Bug Fixes\n\n* **LINE:** hide Transfer, LINE GIFT, and Calendar tiles in the + menu again\n* **LINE - Keep unsent messages:** show Read only for members who read before the unsend\n* **LINE:** hide community and calendar header buttons on a sub-device\n\n### \ud83d\udd12 Kept Custom Patches\n\n* Material You, blur system bars, Pixel enhancements, haptics, predictive back, scroll refresh rate, smooth keyboard, skip custom splash, and block smartwatch call audio",
+  "download_url": "https://github.com/Zionlion113/morphe-patches/raw/refs/heads/builds/patches-3.13.0-dev.51.mpp",
+  "signature_download_url": "",
+  "version": "3.13.0-dev.51"
+}
