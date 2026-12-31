@@ -38,11 +38,22 @@ requires an id that drifts server-side, so avoid it.
 | LINE GIFT (`chathistory_attach_dialog_label_giftshop`) | `yi1.h` | `GIFT` | `contains(ds3.a.GIFT)` |
 | Files `yi1.g`, Contact `yi1.f`, Location `yi1.m`, Voice `yi1.t`, Keep `yi1.i`, PayPay `yi1.p`, Live talk `yi1.l`, LINE MUSIC `yi1.n` | — | (their own) | — |
 
-**To hide one static tile** (used by "[Chat] Hide Transfer button", "[Chat] Hide LINE GIFT button" and the Calendar
-`+` tile): anchor its ctor on the **unique read of its `wi1.b$b` type constant** — each constant is read
+**To hide one static tile on 26.16.0** (the bundle no longer supports it, so the patches dropped this
+path): anchor its ctor on the **unique read of its `wi1.b$b` type constant** — each constant is read
 in that one ctor only, and pinning the ctor's parameter list excludes the enum's `<clinit>` `sput` —
 then `mutableClassDefBy(fp.method.definingClass)`, select `j(Lxk1/b;)Z` by descriptor, and prepend
 `const/4 p0, 0x0` / `return p0`.
+
+**LINE 26.17.1 and later do not call the tile predicate.** The builder (`aq1.f.r(ZLfq1/b;LinkedHashSet)`
+in 26.19.2) keeps a built-in tile only if the tile's type (`cq1.r.d`, enum `zp1.d$b`) is in the
+`LinkedHashSet` argument, and only the server tools still go through `cq1.a.d(...)`. The set comes
+from `zp1.i.a()` (26.17.1 `no1.j`, 26.18.2 `kp1.i`, 26.19.0 `zp1.j`): it walks
+`zp1.d$b.getEntries()` and calls LINE's availability checks (`es1.b.d()` and others) itself. The menu,
+the badge view model (`zp1.j.a`) and `ro1.k2` all read it. So the predicate patch above worked on
+26.16.0 only. The three hide patches remove `GIFT`, `PAY` and `CALENDAR` from that set before
+its one real `return-object` (`attachTileTypesPatch`, `LineSettings.hideAttachTiles`). The
+other `return-object` sites follow a throw stub. The real return is a branch target, so the patch
+replaces it in place, which keeps the label on the new call.
 
 ### Server-driven services — Poll, Reservation, Schedule, Ladder shuffle, …
 
@@ -100,6 +111,19 @@ PLUS_MENU` — names survive obfuscation). Buttons are `sget-object <q11.q const
 `CALENDAR`. To hide a header button, remove its `sget`+`add` pair (see "[Chat] Hide calendar buttons" header
 row, and the sibling "[Chat] Hide community button" which targets `OPEN_CHAT`).
 
+**Older header (sub-device).** On a sub-device, the Chats tab uses an older header built by
+`ChatListFragment`'s ViewModel (26.19.0 `t72.g0`, 26.19.2 `t72.j0`). It does not use the enum list
+above. It builds one status object for each button (`z62.c$a` to `c$f` in 26.19.x): AI Friends,
+All albums, Calendar, New chat, See more and OpenChat. Device-confirmed on 26.19.0: the header showed
+All albums, OpenChat, New chat and See more. The patches clear each gate after it is read:
+
+| Button | Gate | Patch |
+|---|---|---|
+| OpenChat | ViewModel field `y`, read just before the string `"onOpenChatHeaderButtonClicked()V"` | "[Chat] Hide community button" clears it (device-confirmed) |
+| Calendar | `uw0.c.b()` (calendar availability) plus a profile check, read just after `new-instance z62.c$c` (the class that loads `chat_tab_ui_header_calendar`) in the method with `"onCreateChatHeaderButtonClicked()V"` | "[Chat] Hide calendar buttons" clears it (static only: the test account shows no calendar there) |
+| AI Friends | server flag accessor `nh5.c.C()` | already cleared by "[Chat] Hide AI Friends button" |
+| All albums, New chat, See more | None | Not patched |
+
 ---
 
 ## Main bottom-navigation tabs
@@ -116,8 +140,8 @@ skips it while its switch in "Andrew's Patch Setting" is on (`skipTab` in `line/
 | `CHAT` | `chatlist` | — | always | — |
 | `COMMERCE` | `commercetab` | `gnb_commerce` — "Shopping" / ja **ショッピング** | `function.maintab.commercetab` (JP) | **[Tab] Hide Shopping tab** |
 | `COMMERCE_TW` | `commercetwtab` | `tw_commerce_tab_gnb` — "Discover" / zh-TW **逛逛** | `function.maintab.commercetwtab` (TW) | **[Tab] Hide Shopping tab** |
-| `SQUARE` | `squaretab` | — | `rm5.b.C()` | — |
-| `TIMELINE` | `timeline` | — | `db0.k0.a(m2)` | [Tab] Hide VOOM tab |
+| `SQUARE` | `squaretab` | `access_chatstab_button_openchat` — "OpenChat" | `rm5.b.C()` (`n76.b.B()` in 26.19.0) | **[Tab] Hide OpenChat tab** |
+| `TIMELINE` | `timeline` | — | `db0.k0.a(m2)` | — (removed in 26.19.0) |
 | `NEWS` / `NEWS_ROW` | `newstab` / `newsrowtab` | — | `s28.a.b()` / `kc3.d.a()` | [Tab] Hide LINE TODAY tab |
 | `CALL` | `call` | — | `y28.d.c()` | — |
 | `MINI` / `WALLET` | `minitab` / `wallettab` | — | `m2.a().Y().d()` / `m2.a().H0().l()` | [Tab] Hide Wallet tab |
@@ -131,8 +155,7 @@ single slot. Three rules follow:
   the branch's trailing `goto`, so the slot stays empty, as stock LINE does when the gate is on.
 - **Anchor each patch on its own constants only.** The tab patches run in arbitrary order against one
   method and each fingerprint resolves *after* earlier mutations, so anchoring on a constant another
-  patch removes breaks the match. (Thus [Tab] Hide Shopping tab avoids `TIMELINE` and `MINI`/`WALLET`; see
-  also `hidevoomtab/Fingerprints.kt`.) The patches now skip pairs instead of deleting them, so every
+  patch removes breaks the match. (Thus [Tab] Hide Shopping tab avoids `MINI`/`WALLET`.) The patches now skip pairs instead of deleting them, so every
   constant stays, but keep the rule: a future patch may delete again.
 - **The switch value goes in `v2`.** `b68/g.a()` is `.locals 4`, and `v2` is dead at all seven pairs:
   the code after each pair writes `v2` before it reads it, or never reads it again. Recheck this on a
@@ -166,6 +189,21 @@ tab (`xy7.g` → `R.id.bnb_*`), so an absent entry never renders.
 disassembly: both pairs gone, `if-eqz`/`goto` skeletons and the `SQUARE`/`TIMELINE` pairs intact,
 whole-dex branch-offset sweep clean, all four tab patches coexisting under the full bundle. Then
 **device-confirmed in JP on `v1.7.0-dev.1`** (2026-08-20, reporter of issue #59).
+
+**The OpenChat tab is region-gated too, but can be tested from TW by force.** On a TW account
+(26.19.0, 2026-12-02) a probe logged `COMMERCE_TW` gate `true` and `SQUARE` gate `false`. So
+`n76.b.B()` (`pc6.a.B()` = server flag `u2.g0()` && `l()`) turns the tab off on TW, and 逛逛 is not
+the only reason it is missing. Forcing the `COMMERCE_TW` gate false and the `SQUARE` gate true shows
+a working OpenChat tab with the joined OpenChats. *[Tab] Hide OpenChat tab* removed it with the
+switch on and brought it back with the switch off (device-confirmed with the forced gates).
+
+**OpenChat tab ▸ + ▸ Your chats is a server web page, not app code.** The + menu (`jk6/x`) calls
+`jk6.g.i()`, which opens the URL in server key `function.square.tab.yourchat_url`
+(`n76.b.S()` → `nh5.u2.Q()`) through `nf6.a0.i(...)`. The "Your OpenChats" page (Joined / Pending,
+an ad card, "Recommended for you") is that page, so its text is in no `strings.xml` and
+*[Ad] Hide ad views* cannot reach its ad. On TW the key is empty and the row does nothing.
+`SquareGroupListWithJoinRequestActivity` is "Manage join requests", not this page. Not patched: the
+only clean lever is to remove the row, which also removes the Pending list.
 
 **A region-gated patch needs a pre-release and a tester in the region — plan for it.** Land on `dev`,
 point the reporter at the auto-published pre-release tag, and hold the `dev → main` merge for a
@@ -522,6 +560,26 @@ lost its notice row.
 not sent. The one exception found is a LINE MUSIC share (`na8.g.m`), whose whole map is copied in
 `ig8.l`. A recipient with this patch would then see "Unsent" on that forward.
 
+**Read state.** The patch keeps your own unsent messages too (op 64). LINE's "Read" comes from each
+member's read range (`read_notification` / `read_message_range`, see "Group readers" below), and a
+new read moves the range forward in place. So without a fix, a member who opens the chat after the
+unsend counts as a reader of a message that they never saw ("Unsent · Read"). LINE keeps no history
+of the ranges, so the patch saves the readers at the unsend:
+
+- `markUnsent` reads the members whose range covers the message, without the sender, and writes
+  them with the mark: `ANDREW_UNSENT_READERS\t<mid>,<mid>,…` (an empty value when nobody had read
+  it). LINE writes the read receipts of each sync operation before the next one (`jk8.t1.c` calls
+  `ij8.b.a()`), so every read that came before the unsend is in the table. A read that has not
+  reached the phone yet is not.
+- The builder hook puts the number of saved readers into a second field, `andrewUnsentReaders:I`.
+  The binder hook runs after LINE sets `chat_ui_row_read_count` (`vs1.g` on 26.19.2), in the same
+  container as the label. No saved reader: the extension hides "Read". In a group, it puts the saved
+  number in place of the number in "Read N". A 1:1 "Read" stays.
+- "Read by" lists the saved readers and skips the read-range sync for a kept message.
+- A message kept before this key existed has no saved readers and keeps LINE's live read state.
+- Deleting the message or the chat deletes the row (`me8.a.b` / `me8.a.a`), and the saved readers
+  with it.
+
 ### Values that drift on a version bump
 
 | Thing | 26.14.0 |
@@ -620,6 +678,9 @@ iterator before this point. A first build that passed `p4` crashed with
 `ClassCastException: ArrayList$Itr`. The dialog keeps the params in its only field of that type.
 The new cell is in the grid before LINE colors the grid, so it gets the same colors as LINE's cells. `kk1.n.s` (26.16.0) and `bl1.p.s` (26.17.1) have the
 same shape.
+
+A message that "[Chat] Keep unsent messages" kept lists the members who had read it when it was
+unsent (see "Read state" above), not the live ranges.
 
 The patch generates two methods in `GroupReaders`. `menuBuilt` reads the message fields and calls
 `addCell`. `syncReadRange` replaces a Java stub. The extension puts "Read by" in the

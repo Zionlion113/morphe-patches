@@ -169,13 +169,14 @@ final class LineSettingsScreen {
     private static void addSwitches(Activity activity, LinearLayout content) {
         boolean chats = LineSettings.keepChatsUnreadIncluded() || LineSettings.keepUnsentMessagesIncluded()
                 || LineSettings.smoothKeyboardIncluded() || LineSettings.chatHapticsIncluded()
-                || LineSettings.scrollRefreshRateIncluded() || LineSettings.showReadersIncluded();
-        boolean general = LineSettings.externalBrowserIncluded() || LineSettings.disableVoomIncluded()
+                || LineSettings.scrollRefreshRateIncluded() || LineSettings.showReadersIncluded()
+                || LineSettings.groupNotificationsIncluded();
+        boolean general = LineSettings.externalBrowserIncluded()
                 || LineSettings.customFontIncluded() || LineSettings.blurSystemBarsIncluded()
                 || LineSettings.predictiveBackIncluded() || LineSettings.skipCustomSplashIncluded()
-                || LineSettings.blockAnalyticsIncluded();
+                || LineSettings.blockAnalyticsIncluded() || LineSettings.checkMicrogCertIncluded();
         boolean tabs = LineSettings.hideTodayTabIncluded() || LineSettings.hideShoppingTabIncluded()
-                || LineSettings.hideVoomTabIncluded() || LineSettings.hideWalletTabIncluded();
+                || LineSettings.hideOpenChatTabIncluded() || LineSettings.hideWalletTabIncluded();
         boolean buttons = LineSettings.hideAiFriendsIncluded() || LineSettings.hideCommunityButtonIncluded()
                 || LineSettings.hideCalendarIncluded() || LineSettings.hideEventsIncluded()
                 || LineSettings.hideGiftIncluded() || LineSettings.hideTransferIncluded()
@@ -221,6 +222,13 @@ final class LineSettingsScreen {
             if (LineSettings.showReadersIncluded()) {
                 content.addView(toggle(activity, LineSettings.SHOW_READERS, "Show who read messages",
                         "Adds \"Read by\" to the long-press menu of a message in groups.", null));
+            }
+            if (LineSettings.groupNotificationsIncluded()) {
+                content.addView(toggle(activity, LineSettings.GROUP_NOTIFICATIONS,
+                        "Show recent messages in notifications",
+                        "Shows the last messages of a chat in its notification, with the sender of each.", null));
+                content.addView(toggle(activity, LineSettings.NOTIFICATION_STICKERS, "Show stickers in notifications",
+                        "Needs the switch above. Downloads the picture of each sticker from LINE.", null));
             }
         }
 
@@ -291,11 +299,6 @@ final class LineSettingsScreen {
                 content.addView(toggle(activity, LineSettings.EXTERNAL_BROWSER,
                         t("Open links in external browser", "用外部瀏覽器開啟連結"),
                         t("Opens web links in your default browser instead of LINE's browser.", "網頁連結改用預設瀏覽器開啟，而不是 LINE 的內建瀏覽器。"), null));
-            }
-            if (LineSettings.disableVoomIncluded()) {
-                content.addView(toggle(activity, LineSettings.DISABLE_VOOM,
-                        t("Disable VOOM", "停用 VOOM"),
-                        t("VOOM links, shares and notifications do nothing.", "VOOM 的連結、分享和通知都不會有作用。"), null));
             }
             if (LineSettings.customFontIncluded()) {
                 // A restart in a new task does not change the font of LINE's Compose screens.
@@ -400,6 +403,17 @@ final class LineSettingsScreen {
                         () -> close.setVisibility(View.VISIBLE)));
                 content.addView(close);
             }
+            if (LineSettings.checkMicrogCertIncluded()) {
+                // Backup sign-in and maps decide once for each process.
+                View close = row(activity, "Close LINE", "Open LINE again to apply your MicroG-RE change.", true);
+                close.setVisibility(View.GONE);
+                close.setOnClickListener(v -> CustomFontPicker.exit(activity));
+                content.addView(toggle(activity, LineSettings.CHECK_MICROG_CERT, "Check MicroG-RE certificate",
+                        "Uses MicroG-RE only when it is the official release. Turn this off only if LINE says "
+                                + "that the official release is not trusted.",
+                        () -> close.setVisibility(View.VISIBLE)));
+                content.addView(close);
+            }
         }
 
         if (calls) {
@@ -444,8 +458,8 @@ final class LineSettingsScreen {
             if (LineSettings.hideShoppingTabIncluded()) {
                 content.addView(toggle(activity, LineSettings.HIDE_SHOPPING_TAB, t("Hide Shopping tab", "隱藏購物分頁"), null, showRestart));
             }
-            if (LineSettings.hideVoomTabIncluded()) {
-                content.addView(toggle(activity, LineSettings.HIDE_VOOM_TAB, t("Hide VOOM tab", "隱藏 VOOM 分頁"), null, showRestart));
+            if (LineSettings.hideOpenChatTabIncluded()) {
+                content.addView(toggle(activity, LineSettings.HIDE_OPENCHAT_TAB, "Hide OpenChat tab", null, showRestart));
             }
             if (LineSettings.hideWalletTabIncluded()) {
                 content.addView(toggle(activity, LineSettings.HIDE_WALLET_TAB, t("Hide Wallet tab", "隱藏錢包分頁"), null, showRestart));

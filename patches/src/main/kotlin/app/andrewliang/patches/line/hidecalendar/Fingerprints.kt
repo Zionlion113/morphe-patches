@@ -6,6 +6,7 @@ import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
 
 /**
@@ -37,17 +38,19 @@ internal object CalendarButtonFingerprint : Fingerprint(
 )
 
 /**
- * The constructor of the "+" attach-menu calendar tile (CalendarButtonType). It reads the
- * attach-item type constant `CALENDAR` and then loads the tile icon `chat_ui_context_calendar`.
- * Other methods read a `CALENDAR` constant or load that drawable, but only this one does both.
+ * The older Chats-tab header (ChatListFragment, used on a sub-device) builds every button status
+ * in this method. It creates the calendar status ([LegacyHeaderCalendarStatusFingerprint]) and
+ * then reads the calendar availability flag as `invoke-interface …()Z` + `move-result`.
  */
-internal object AttachMenuCalendarButtonFingerprint : Fingerprint(
+internal object LegacyHeaderButtonsFingerprint : Fingerprint(
+    filters = listOf(string("onCreateChatHeaderButtonClicked()V")),
+)
+
+/** The calendar button status of the older Chats-tab header. Its constructor loads the icon. */
+internal object LegacyHeaderCalendarStatusFingerprint : Fingerprint(
     name = "<init>",
     returnType = "V",
-    filters = listOf(
-        fieldAccess(name = "CALENDAR", opcode = Opcode.SGET_OBJECT),
-        literal({ resourceId("drawable", "chat_ui_context_calendar") }),
-    ),
+    filters = listOf(literal({ resourceId("drawable", "chat_tab_ui_header_calendar") })),
 )
 
 /**
